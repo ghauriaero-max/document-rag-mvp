@@ -91,11 +91,21 @@ def render_upload_section() -> None:
             text_units = [unit for unit in units if unit.unit_type == "text"]
             table_units = [unit for unit in units if unit.unit_type == "table"]
 
-            col1, col2, col3, col4 = st.columns(4)
+            raster_images = [
+                image for image in images
+                if image.metadata.get("extractor") != "pymupdf_vector_region"
+            ]
+            vector_diagrams = [
+                image for image in images
+                if image.metadata.get("extractor") == "pymupdf_vector_region"
+            ]
+
+            col1, col2, col3, col4, col5 = st.columns(5)
             col1.metric("Text units", len(text_units))
             col2.metric("Table units", len(table_units))
-            col3.metric("Images", len(images))
-            col4.metric("Total text/table units", len(units))
+            col3.metric("Raster images", len(raster_images))
+            col4.metric("Vector regions", len(vector_diagrams))
+            col5.metric("Total text/table units", len(units))
 
             if not units and not images:
                 st.warning(
@@ -137,6 +147,11 @@ def render_upload_section() -> None:
                             location = "PDF page(s): " + ", ".join(
                                 str(page) for page in metadata["pages"]
                             )
+                        image_kind = (
+                            "Vector diagram candidate"
+                            if metadata.get("extractor") == "pymupdf_vector_region"
+                            else "Embedded raster image"
+                        )
                         else:
                             location = f"DOCX image index: {metadata['image_indices'][0]}"
                         dimensions = (
@@ -146,13 +161,14 @@ def render_upload_section() -> None:
                         )
                         st.image(
                             extracted_image.content,
-                            caption=f"Image {image_index} — {location} — {dimensions}",
+                            caption=f"{image_kind} {image_index} — {location} — {dimensions}",
                             use_container_width=True,
                         )
 
     st.warning(
         "Extraction preview only: source files and extracted units are currently "
         "held in memory. They are not saved to durable storage or indexed in FAISS. "
-        "This image pass extracts embedded raster images; vector drawings and charts "
-        "made from PDF lines/shapes are not yet captured as image assets."
+        "Vector diagram candidates are detected heuristically from clusters of PDF "
+        "drawing objects; review them because some tables or decorative graphics may "
+        "also be captured. OCR and semantic figure classification are not included."
     )
