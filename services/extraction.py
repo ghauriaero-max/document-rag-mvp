@@ -269,4 +269,3 @@ def extract_document(filename: str, content: bytes) -> list[ExtractedUnit]:
     if lowered.endswith(".docx"):
         return extract_docx(content, filename)
     raise ValueError("Unsupported document type. Only PDF and DOCX are supported.")
-"
