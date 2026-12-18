@@ -3,6 +3,7 @@
 from dataclasses import dataclass, field
 from hashlib import sha256
 from io import BytesIO
+import math
 from typing import Any
 
 import fitz
@@ -143,7 +144,12 @@ def _group_vector_drawing_bounds(
     candidates: list[tuple[fitz.Rect, int]] = []
     for drawing in drawings:
         rect = fitz.Rect(drawing.get("rect", (0, 0, 0, 0)))
-        if rect.is_empty or not rect.is_finite:
+        coordinates = (rect.x0, rect.y0, rect.x1, rect.y1)
+        if (
+            not all(math.isfinite(value) for value in coordinates)
+            or rect.width <= 0
+            or rect.height <= 0
+        ):
             continue
         candidates.append((rect, 1))
 
