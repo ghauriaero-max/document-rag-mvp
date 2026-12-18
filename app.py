@@ -15,9 +15,9 @@ st.title("📚 Document RAG MVP")
 st.caption("A document question-answering workspace for PDF and DOCX files.")
 
 st.info(
-    "Document intake milestone: PDF and DOCX files can now be selected and "
-    "checked. Persistent storage, extraction, indexing, and question answering "
-    "will be implemented in subsequent milestones."
+    "Document extraction milestone: PDF and DOCX files can be validated and "
+    "their text and tables previewed. Persistent storage, chunking, indexing, "
+    "and question answering are planned next."
 )
 
 dashboard_tab, documents_tab, settings_tab = st.tabs(
