@@ -1,4 +1,4 @@
-""""Document upload, validation, and extraction interface."""
+"""Document upload, validation, and extraction interface."""
 
 import streamlit as st
 
