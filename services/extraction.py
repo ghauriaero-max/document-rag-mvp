@@ -75,11 +75,8 @@ def _extract_pdf_page_tables(
                     extracted = table.extract()
                     if extracted:
                         candidates.append((f"pymupdf_{strategy}", extracted))
-                if candidates:
-                    # Keep the first successful PyMuPDF strategy; pdfplumber
-                    # candidates remain available and are deduplicated below.
-                    if strategy == "lines":
-                        break
+                # Try both strategies; duplicate detections are removed
+                # after normalization below.
             except Exception:
                 # Continue to the next strategy if a strategy is unsupported
                 # or fails on this page.
