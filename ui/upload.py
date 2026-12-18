@@ -4,6 +4,7 @@ import streamlit as st
 
 from config import settings
 from services.extraction import extract_document
+from services.image_extraction import extract_document_images
 from utils.validators import validate_document
 
 
@@ -39,7 +40,7 @@ def _table_records(table_data: list[list[str]]) -> list[dict[str, str]]:
 
 
 def render_upload_section() -> None:
-    """Render upload validation and an extraction preview."""
+    """Render upload validation and a text, table, and image extraction preview."""
     st.subheader("Upload and inspect documents")
     st.caption(
         f"Supported formats: PDF and DOCX. Maximum size: "
@@ -79,6 +80,7 @@ def render_upload_section() -> None:
 
             try:
                 units = extract_document(uploaded_file.name, file_bytes)
+                images = extract_document_images(uploaded_file.name, file_bytes)
             except Exception as exc:
                 st.error(
                     "The file passed basic validation but could not be parsed. "
@@ -89,14 +91,15 @@ def render_upload_section() -> None:
             text_units = [unit for unit in units if unit.unit_type == "text"]
             table_units = [unit for unit in units if unit.unit_type == "table"]
 
-            col1, col2, col3 = st.columns(3)
+            col1, col2, col3, col4 = st.columns(4)
             col1.metric("Text units", len(text_units))
             col2.metric("Table units", len(table_units))
-            col3.metric("Total units", len(units))
+            col3.metric("Images", len(images))
+            col4.metric("Total text/table units", len(units))
 
-            if not units:
+            if not units and not images:
                 st.warning(
-                    "No extractable text or tables were found. "
+                    "No extractable text, tables, or embedded raster images were found. "
                     "Scanned PDFs may require OCR, which is not included yet."
                 )
                 continue
@@ -126,8 +129,30 @@ def render_upload_section() -> None:
                             preview = preview[:3000] + "\n\n[Preview truncated]"
                         st.text(preview)
 
+                if images:
+                    st.markdown("**Embedded images**")
+                    for image_index, extracted_image in enumerate(images, start=1):
+                        metadata = extracted_image.metadata
+                        if "pages" in metadata:
+                            location = "PDF page(s): " + ", ".join(
+                                str(page) for page in metadata["pages"]
+                            )
+                        else:
+                            location = f"DOCX image index: {metadata['image_indices'][0]}"
+                        dimensions = (
+                            f"{metadata['width']} × {metadata['height']} px"
+                            if metadata.get("width") and metadata.get("height")
+                            else extracted_image.image_format.upper()
+                        )
+                        st.image(
+                            extracted_image.content,
+                            caption=f"Image {image_index} — {location} — {dimensions}",
+                            use_container_width=True,
+                        )
+
     st.warning(
         "Extraction preview only: source files and extracted units are currently "
-        "held in memory. They are not saved to durable storage or indexed in FAISS."
+        "held in memory. They are not saved to durable storage or indexed in FAISS. "
+        "This image pass extracts embedded raster images; vector drawings and charts "
+        "made from PDF lines/shapes are not yet captured as image assets."
     )
-"
