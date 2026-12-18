@@ -1,0 +1,72 @@
+"""Tests for embedded raster-image extraction using synthetic documents."""
+
+from io import BytesIO
+
+import fitz
+from docx import Document
+from docx.shared import Inches
+from PIL import Image
+
+from services.image_extraction import (
+    extract_docx_images,
+    extract_document_images,
+    extract_pdf_images,
+)
+
+
+def make_png_bytes() -> bytes:
+    image = Image.new("RGB", (48, 32), "white")
+    stream = BytesIO()
+    image.save(stream, format="PNG")
+    return stream.getvalue()
+
+
+def make_pdf_with_image() -> bytes:
+    stream = BytesIO()
+    document = fitz.open()
+    page = document.new_page()
+    page.insert_image(fitz.Rect(40, 40, 180, 130), stream=make_png_bytes())
+    document.save(stream)
+    document.close()
+    return stream.getvalue()
+
+
+def make_docx_with_image() -> bytes:
+    document = Document()
+    document.add_paragraph("Illustration: equipment front panel")
+    document.add_picture(BytesIO(make_png_bytes()), width=Inches(1))
+    stream = BytesIO()
+    document.save(stream)
+    return stream.getvalue()
+
+
+def test_pdf_embedded_image_is_extracted_with_page_metadata():
+    images = extract_pdf_images(make_pdf_with_image(), "synthetic_manual.pdf")
+    assert len(images) == 1
+    assert images[0].metadata["source"] == "synthetic_manual.pdf"
+    assert images[0].metadata["pages"] == [1]
+    assert images[0].metadata["width"] == 48
+    assert images[0].metadata["height"] == 32
+    assert images[0].content
+
+
+def test_docx_inline_image_is_extracted():
+    images = extract_docx_images(make_docx_with_image(), "synthetic_manual.docx")
+    assert len(images) == 1
+    assert images[0].metadata["source"] == "synthetic_manual.docx"
+    assert images[0].metadata["extractor"] == "python-docx"
+    assert images[0].content
+
+
+def test_image_extraction_dispatches_by_extension():
+    assert len(extract_document_images("synthetic_manual.pdf", make_pdf_with_image())) == 1
+    assert len(extract_document_images("synthetic_manual.docx", make_docx_with_image())) == 1
+
+
+def test_unsupported_image_document_extension_is_rejected():
+    try:
+        extract_document_images("manual.txt", b"text")
+    except ValueError as exc:
+        assert "Only PDF and DOCX" in str(exc)
+    else:
+        raise AssertionError("Expected unsupported extension to raise ValueError")
