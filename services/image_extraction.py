@@ -122,11 +122,139 @@ def extract_docx_images(content: bytes, filename: str) -> list[ExtractedImage]:
     return list(images_by_hash.values())
 
 
+
+
+def _rectangles_touch(first: fitz.Rect, second: fitz.Rect, padding: float = 8) -> bool:
+    """Return whether two drawing bounds overlap or sit close enough to form one figure."""
+    expanded = fitz.Rect(
+        first.x0 - padding,
+        first.y0 - padding,
+        first.x1 + padding,
+        first.y1 + padding,
+    )
+    return expanded.intersects(second)
+
+
+def _group_vector_drawing_bounds(
+    drawings: list[dict[str, Any]],
+    page_rect: fitz.Rect,
+) -> list[tuple[fitz.Rect, int]]:
+    """Group nearby PDF drawing objects into candidate illustration regions."""
+    candidates: list[tuple[fitz.Rect, int]] = []
+    for drawing in drawings:
+        rect = fitz.Rect(drawing.get("rect", (0, 0, 0, 0)))
+        if rect.is_empty or not rect.is_finite:
+            continue
+        candidates.append((rect, 1))
+
+    groups: list[tuple[fitz.Rect, int]] = []
+    while candidates:
+        bounds, count = candidates.pop(0)
+        changed = True
+        while changed:
+            changed = False
+            remaining: list[tuple[fitz.Rect, int]] = []
+            for rect, item_count in candidates:
+                if _rectangles_touch(bounds, rect):
+                    bounds |= rect
+                    count += item_count
+                    changed = True
+                else:
+                    remaining.append((rect, item_count))
+            candidates = remaining
+
+        area_ratio = (bounds.width * bounds.height) / max(
+            page_rect.width * page_rect.height, 1
+        )
+        # Reject tiny symbols, page furniture, and near-full-page drawing backgrounds.
+        if count >= 5 and 0.012 <= area_ratio <= 0.72:
+            groups.append((bounds, count))
+
+    # Merge overlapping candidate groups, then apply the same area guard.
+    merged: list[tuple[fitz.Rect, int]] = []
+    for bounds, count in groups:
+        for index, (existing, existing_count) in enumerate(merged):
+            if existing.intersects(bounds):
+                merged[index] = (existing | bounds, existing_count + count)
+                break
+        else:
+            merged.append((bounds, count))
+    return merged
+
+
+def extract_pdf_vector_diagrams(
+    content: bytes,
+    filename: str,
+    scale: float = 2.0,
+) -> list[ExtractedImage]:
+    """Render candidate vector-illustration regions from PDF pages as PNG images.
+
+    This is a heuristic: it detects clusters of PDF drawing objects, not semantic
+    diagrams. Tables, charts, and complex page furniture may also produce candidates.
+    """
+    diagrams: list[ExtractedImage] = []
+    seen: set[str] = set()
+
+    with fitz.open(stream=content, filetype="pdf") as pdf:
+        if pdf.is_encrypted:
+            raise ValueError("Encrypted PDFs are not supported in this version.")
+
+        for page_index, page in enumerate(pdf):
+            page_number = page_index + 1
+            drawings = page.get_drawings()
+            for diagram_index, (bounds, drawing_count) in enumerate(
+                _group_vector_drawing_bounds(drawings, page.rect),
+                start=1,
+            ):
+                # A small margin retains labels positioned just outside linework.
+                clip = fitz.Rect(
+                    max(page.rect.x0, bounds.x0 - 10),
+                    max(page.rect.y0, bounds.y0 - 10),
+                    min(page.rect.x1, bounds.x1 + 10),
+                    min(page.rect.y1, bounds.y1 + 10),
+                )
+                try:
+                    pixmap = page.get_pixmap(
+                        matrix=fitz.Matrix(scale, scale),
+                        clip=clip,
+                        alpha=False,
+                    )
+                    image_bytes = pixmap.tobytes("png")
+                except Exception:
+                    continue
+
+                fingerprint = sha256(image_bytes).hexdigest()
+                if fingerprint in seen:
+                    continue
+                seen.add(fingerprint)
+                diagrams.append(
+                    ExtractedImage(
+                        content=image_bytes,
+                        image_format="png",
+                        metadata={
+                            "source": filename,
+                            "pages": [page_number],
+                            "diagram_index": diagram_index,
+                            "drawing_count": drawing_count,
+                            "bbox": [round(value, 2) for value in clip],
+                            "width": pixmap.width,
+                            "height": pixmap.height,
+                            "extractor": "pymupdf_vector_region",
+                            "sha256": fingerprint,
+                        },
+                    )
+                )
+
+    return diagrams
+
+
 def extract_document_images(filename: str, content: bytes) -> list[ExtractedImage]:
     """Dispatch embedded-image extraction by document extension."""
     lowered = filename.lower()
     if lowered.endswith(".pdf"):
-        return extract_pdf_images(content, filename)
+        raster_images = extract_pdf_images(content, filename)
+        vector_diagrams = extract_pdf_vector_diagrams(content, filename)
+        return raster_images + vector_diagrams
     if lowered.endswith(".docx"):
         return extract_docx_images(content, filename)
     raise ValueError("Unsupported document type. Only PDF and DOCX are supported.")
