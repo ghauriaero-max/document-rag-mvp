@@ -1,4 +1,4 @@
-""""Extract text and tables from PDF and DOCX documents."""
+"""Extract text and tables from PDF and DOCX documents."""
 
 from dataclasses import dataclass, field
 from io import BytesIO
