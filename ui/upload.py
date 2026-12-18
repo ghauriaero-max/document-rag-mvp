@@ -1,14 +1,15 @@
-"""Document upload interface with basic validation only."""
+"""Document upload, validation, and extraction interface."""
 
 import streamlit as st
 
 from config import settings
+from services.extraction import extract_document
 from utils.validators import validate_document
 
 
 def render_upload_section() -> None:
-    """Render the PDF/DOCX upload and validation workflow."""
-    st.subheader("Upload documents")
+    """Render upload validation and an extraction preview."""
+    st.subheader("Upload and inspect documents")
     st.caption(
         f"Supported formats: PDF and DOCX. Maximum size: "
         f"{settings.max_upload_size_mb} MB per file."
@@ -18,20 +19,20 @@ def render_upload_section() -> None:
         "Choose documents",
         type=["pdf", "docx"],
         accept_multiple_files=True,
-        help="Files are checked in memory only; they are not stored or indexed yet.",
+        help="Files are processed in memory only; they are not stored persistently yet.",
     )
 
     if not uploaded_files:
-        st.info("Select one or more PDF or DOCX files to begin validation.")
+        st.info("Select one or more PDF or DOCX files to validate and extract.")
         return
 
     st.write(f"Selected files: {len(uploaded_files)}")
-    valid_count = 0
 
     for uploaded_file in uploaded_files:
-        result = validate_document(
+        file_bytes = uploaded_file.getvalue()
+        validation = validate_document(
             filename=uploaded_file.name,
-            content=uploaded_file.getvalue(),
+            content=file_bytes,
             max_size_mb=settings.max_upload_size_mb,
         )
 
@@ -39,15 +40,51 @@ def render_upload_section() -> None:
             st.write(f"**{uploaded_file.name}**")
             st.caption(f"Size: {uploaded_file.size / (1024 * 1024):.2f} MB")
 
-            if result.valid:
-                valid_count += 1
-                st.success(result.message)
-            else:
-                st.error(result.message)
+            if not validation.valid:
+                st.error(validation.message)
+                continue
 
-    st.write(f"**Validation summary:** {valid_count} of {len(uploaded_files)} file(s) passed.")
+            st.success(validation.message)
+
+            try:
+                units = extract_document(uploaded_file.name, file_bytes)
+            except Exception as exc:
+                st.error(
+                    "The file passed basic validation but could not be parsed. "
+                    f"Details: {exc}"
+                )
+                continue
+
+            text_units = [unit for unit in units if unit.unit_type == "text"]
+            table_units = [unit for unit in units if unit.unit_type == "table"]
+
+            col1, col2, col3 = st.columns(3)
+            col1.metric("Text units", len(text_units))
+            col2.metric("Table units", len(table_units))
+            col3.metric("Total units", len(units))
+
+            if not units:
+                st.warning(
+                    "No extractable text or tables were found. "
+                    "Scanned PDFs may require OCR, which is not included yet."
+                )
+                continue
+
+            with st.expander("Preview extracted content", expanded=False):
+                for index, unit in enumerate(units, start=1):
+                    location = (
+                        f"Page {unit.metadata['page']}"
+                        if "page" in unit.metadata
+                        else f"Item {index}"
+                    )
+                    heading = f"{unit.unit_type.title()} — {location}"
+                    st.markdown(f"**{heading}**")
+                    preview = unit.content
+                    if len(preview) > 3000:
+                        preview = preview[:3000] + "\n\n[Preview truncated]"
+                    st.text(preview)
 
     st.warning(
-        "Validation only: files are not saved, extracted, embedded, or added to FAISS. "
-        "Secure document storage will be implemented in a later milestone."
+        "Extraction preview only: source files and extracted units are currently "
+        "held in memory. They are not saved to durable storage or indexed in FAISS."
     )
