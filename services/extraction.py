@@ -16,6 +16,7 @@ class ExtractedUnit:
     unit_type: str
     content: str
     metadata: dict[str, Any] = field(default_factory=dict)
+    table_data: list[list[str]] | None = None
 
 
 def _clean_cell(value: Any) -> str:
@@ -86,7 +87,8 @@ def _extract_pdf_page_tables(
     seen: set[str] = set()
 
     for extractor, rows in candidates:
-        table_text = _format_table(rows)
+        table_data = _normalize_table(rows)
+        table_text = _format_table(table_data)
         fingerprint = _table_fingerprint(table_text)
         if not table_text or fingerprint in seen:
             continue
@@ -102,6 +104,7 @@ def _extract_pdf_page_tables(
                     "table_index": len(units),
                     "extractor": extractor,
                 },
+                table_data=table_data,
             )
         )
 
@@ -182,7 +185,8 @@ def extract_docx(content: bytes, filename: str) -> list[ExtractedUnit]:
 
     for table_index, table in enumerate(document.tables):
         rows = [[cell.text for cell in row.cells] for row in table.rows]
-        table_text = _format_table(rows)
+        table_data = _normalize_table(rows)
+        table_text = _format_table(table_data)
         if table_text:
             units.append(
                 ExtractedUnit(
@@ -193,6 +197,7 @@ def extract_docx(content: bytes, filename: str) -> list[ExtractedUnit]:
                         "table_index": table_index,
                         "extractor": "python-docx",
                     },
+                    table_data=table_data,
                 )
             )
 
