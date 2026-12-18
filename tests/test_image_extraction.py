@@ -11,6 +11,7 @@ from services.image_extraction import (
     extract_docx_images,
     extract_document_images,
     extract_pdf_images,
+    extract_pdf_vector_diagrams,
 )
 
 
@@ -70,3 +71,34 @@ def test_unsupported_image_document_extension_is_rejected():
         assert "Only PDF and DOCX" in str(exc)
     else:
         raise AssertionError("Expected unsupported extension to raise ValueError")
+
+
+
+def make_pdf_with_vector_diagram() -> bytes:
+    stream = BytesIO()
+    document = fitz.open()
+    page = document.new_page(width=595, height=842)
+    # A synthetic block diagram made entirely from vector lines and rectangles.
+    page.draw_rect(fitz.Rect(80, 120, 180, 175), color=(0, 0, 0), width=1.5)
+    page.draw_rect(fitz.Rect(300, 120, 400, 175), color=(0, 0, 0), width=1.5)
+    page.draw_line(fitz.Point(180, 147), fitz.Point(300, 147), color=(0, 0, 0), width=2)
+    page.draw_line(fitz.Point(240, 147), fitz.Point(240, 115), color=(0, 0, 0), width=1)
+    page.draw_line(fitz.Point(240, 115), fitz.Point(260, 115), color=(0, 0, 0), width=1)
+    page.insert_text(fitz.Point(95, 150), "RADIO A")
+    page.insert_text(fitz.Point(315, 150), "RADIO B")
+    document.save(stream)
+    document.close()
+    return stream.getvalue()
+
+
+def test_pdf_vector_diagram_is_rendered_as_png_region():
+    diagrams = extract_pdf_vector_diagrams(
+        make_pdf_with_vector_diagram(),
+        "synthetic_vector_manual.pdf",
+    )
+    assert diagrams
+    assert diagrams[0].image_format == "png"
+    assert diagrams[0].metadata["pages"] == [1]
+    assert diagrams[0].metadata["extractor"] == "pymupdf_vector_region"
+    assert diagrams[0].metadata["drawing_count"] >= 5
+    assert diagrams[0].content.startswith(b"\\x89PNG")
