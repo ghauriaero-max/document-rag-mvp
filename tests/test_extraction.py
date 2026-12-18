@@ -1,4 +1,4 @@
-""""Tests for PDF and DOCX extraction."""
+"""Tests for PDF and DOCX extraction."""
 
 from io import BytesIO
 
@@ -72,7 +72,7 @@ def test_table_cells_are_padded_to_rectangular_shape():
 def test_aligned_multiline_numeric_cells_expand_into_rows():
     assert _normalize_table([
         ["Year", "Number"],
-        ["2009\\n2010\\n2011", "503\\n351\\n390"],
+        ["2009\n2010\n2011", "503\n351\n390"],
     ]) == [
         ["Year", "Number"],
         ["2009", "503"],
@@ -82,14 +82,14 @@ def test_aligned_multiline_numeric_cells_expand_into_rows():
 
 
 def test_wrapped_headers_remain_in_single_header_row():
-    assert _normalize_table([["Year", "Per Capita\\nIncome", "Revenue\\nper Student"]]) == [
+    assert _normalize_table([["Year", "Per Capita\nIncome", "Revenue\nper Student"]]) == [
         ["Year", "Per Capita Income", "Revenue per Student"]
     ]
 
 
 def test_merged_table_title_is_separated_as_caption():
     caption, rows = _extract_caption([
-        ["PERSONAL INCOME AND\\nPUBLIC EDUCATION REVENUE\\nIN COUNTRY X", "", ""],
+        ["PERSONAL INCOME AND\nPUBLIC EDUCATION REVENUE\nIN COUNTRY X", "", ""],
         ["Year", "Per Capita Income", "Revenue per Student"],
         ["1930", "$6,610", "$710"],
     ])
@@ -100,7 +100,7 @@ def test_merged_table_title_is_separated_as_caption():
 def test_graph_axis_detection_rejects_probability_chart_artifact():
     assert _looks_like_graph_axis_artifact([
         ["0.18 0.30", "0.06 0.32 0.14"],
-        ["0 1 2 3 4 5\\nX", ""],
+        ["0 1 2 3 4 5\nX", ""],
     ])
 
 
