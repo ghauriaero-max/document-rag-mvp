@@ -6,6 +6,7 @@ from io import BytesIO
 from typing import Any
 
 import fitz
+from PIL import Image
 from docx import Document as DocxDocument
 
 
@@ -21,10 +22,8 @@ class ExtractedImage:
 def _image_dimensions(image_bytes: bytes) -> tuple[int | None, int | None]:
     """Read image dimensions without requiring a separate image-processing library."""
     try:
-        import fitz
-
-        pixmap = fitz.Pixmap(image_bytes)
-        return pixmap.width, pixmap.height
+        with Image.open(BytesIO(image_bytes)) as image:
+            return image.width, image.height
     except Exception:
         return None, None
 
