@@ -1,4 +1,4 @@
-"""Document upload, validation, and extraction interface."""
+""""Document upload, validation, and extraction interface."""
 
 import streamlit as st
 
@@ -112,6 +112,9 @@ def render_upload_section() -> None:
                     st.markdown(f"**{heading}**")
 
                     if unit.unit_type == "table" and unit.table_data:
+                        caption = unit.metadata.get("caption")
+                        if caption:
+                            st.caption(caption)
                         records = _table_records(unit.table_data)
                         if records:
                             st.table(records)
@@ -127,3 +130,4 @@ def render_upload_section() -> None:
         "Extraction preview only: source files and extracted units are currently "
         "held in memory. They are not saved to durable storage or indexed in FAISS."
     )
+"
