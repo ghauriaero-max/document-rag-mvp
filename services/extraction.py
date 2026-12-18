@@ -26,18 +26,23 @@ def _clean_cell(value: Any) -> str:
     return " ".join(str(value).replace("\n", " ").split())
 
 
-def _format_table(rows: list[list[Any]]) -> str:
-    """Format table rows as readable pipe-separated text."""
+def _normalize_table(rows: list[list[Any]]) -> list[list[str]]:
+    """Return a rectangular table while preserving individual cells."""
     normalized = [
         [_clean_cell(cell) for cell in row]
         for row in rows
         if row and any(_clean_cell(cell) for cell in row)
     ]
     if not normalized:
-        return ""
+        return []
 
     width = max(len(row) for row in normalized)
-    normalized = [row + [""] * (width - len(row)) for row in normalized]
+    return [row + [""] * (width - len(row)) for row in normalized]
+
+
+def _format_table(rows: list[list[Any]]) -> str:
+    """Create a text representation for embedding and retrieval."""
+    normalized = _normalize_table(rows)
     return "\n".join(" | ".join(row) for row in normalized)
 
 
