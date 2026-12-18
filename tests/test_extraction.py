@@ -27,7 +27,13 @@ def test_docx_extracts_paragraphs_and_table():
     units = extract_docx(make_docx_bytes(), "manual.docx")
 
     assert any(unit.unit_type == "text" and "Maintenance Manual" in unit.content for unit in units)
-    assert any(unit.unit_type == "table" and "Input voltage | 28 V" in unit.content for unit in units)
+    table_units = [unit for unit in units if unit.unit_type == "table"]
+    assert len(table_units) == 1
+    assert "Input voltage | 28 V" in table_units[0].content
+    assert table_units[0].table_data == [
+        ["Parameter", "Value"],
+        ["Input voltage", "28 V"],
+    ]
 
 
 def test_docx_table_metadata_keeps_source_and_index():
@@ -55,3 +61,12 @@ def test_corrupt_pdf_is_rejected():
         pass
     else:
         raise AssertionError("Expected corrupt PDF to raise an exception")
+
+
+def test_table_cells_are_padded_to_rectangular_shape():
+    from services.extraction import _normalize_table
+
+    assert _normalize_table([["A", "B"], ["one"]]) == [
+        ["A", "B"],
+        ["one", ""],
+    ]
