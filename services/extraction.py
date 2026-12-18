@@ -40,11 +40,82 @@ def _format_table(rows: list[list[Any]]) -> str:
     return "\n".join(" | ".join(row) for row in normalized)
 
 
+def _table_fingerprint(table_text: str) -> str:
+    """Create a whitespace-insensitive key to avoid duplicate table units."""
+    return " ".join(table_text.casefold().split())
+
+
+def _extract_pdf_page_tables(
+    fitz_page: Any,
+    plumber_page: Any,
+    filename: str,
+    page_number: int,
+) -> list[ExtractedUnit]:
+    """Try pdfplumber first, then PyMuPDF table detection strategies.
+
+    The fallback is useful for PDFs whose table geometry is not detected by
+    pdfplumber's default settings. Duplicate results are suppressed.
+    """
+    candidates: list[tuple[str, list[list[Any]]]] = []
+
+    try:
+        for table in plumber_page.extract_tables() or []:
+            candidates.append(("pdfplumber", table))
+    except Exception:
+        # A table parsing failure on one page should not prevent other pages
+        # or the PyMuPDF fallback from being processed.
+        pass
+
+    find_tables = getattr(fitz_page, "find_tables", None)
+    if callable(find_tables):
+        for strategy in ("lines", "text"):
+            try:
+                finder = find_tables(strategy=strategy)
+                for table in finder.tables:
+                    extracted = table.extract()
+                    if extracted:
+                        candidates.append((f"pymupdf_{strategy}", extracted))
+                if candidates:
+                    # Keep the first successful PyMuPDF strategy; pdfplumber
+                    # candidates remain available and are deduplicated below.
+                    if strategy == "lines":
+                        break
+            except Exception:
+                # Continue to the next strategy if a strategy is unsupported
+                # or fails on this page.
+                continue
+
+    units: list[ExtractedUnit] = []
+    seen: set[str] = set()
+
+    for extractor, rows in candidates:
+        table_text = _format_table(rows)
+        fingerprint = _table_fingerprint(table_text)
+        if not table_text or fingerprint in seen:
+            continue
+
+        seen.add(fingerprint)
+        units.append(
+            ExtractedUnit(
+                unit_type="table",
+                content=table_text,
+                metadata={
+                    "source": filename,
+                    "page": page_number,
+                    "table_index": len(units),
+                    "extractor": extractor,
+                },
+            )
+        )
+
+    return units
+
+
 def extract_pdf(content: bytes, filename: str) -> list[ExtractedUnit]:
     """Extract page text and tables from a PDF held in memory.
 
-    PyMuPDF supplies page text. pdfplumber supplies table structure.
-    Page numbers in metadata are 1-based.
+    PyMuPDF supplies page text and acts as a table-detection fallback.
+    pdfplumber is the primary table extractor. Page numbers are 1-based.
     """
     units: list[ExtractedUnit] = []
 
@@ -69,23 +140,20 @@ def extract_pdf(content: bytes, filename: str) -> list[ExtractedUnit]:
                         )
                     )
 
-                if page_index < len(table_pdf.pages):
-                    table_page = table_pdf.pages[page_index]
-                    for table_index, table in enumerate(table_page.extract_tables() or []):
-                        table_text = _format_table(table)
-                        if table_text:
-                            units.append(
-                                ExtractedUnit(
-                                    unit_type="table",
-                                    content=table_text,
-                                    metadata={
-                                        "source": filename,
-                                        "page": page_number,
-                                        "table_index": table_index,
-                                        "extractor": "pdfplumber",
-                                    },
-                                )
-                            )
+                plumber_page = (
+                    table_pdf.pages[page_index]
+                    if page_index < len(table_pdf.pages)
+                    else None
+                )
+                if plumber_page is not None:
+                    units.extend(
+                        _extract_pdf_page_tables(
+                            fitz_page=page,
+                            plumber_page=plumber_page,
+                            filename=filename,
+                            page_number=page_number,
+                        )
+                    )
 
     return units
 
