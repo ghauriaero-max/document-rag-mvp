@@ -1,6 +1,7 @@
 """Document upload, validation, and extraction interface."""
 
 import streamlit as st
+import fitz
 
 from config import settings
 from services.extraction import extract_document
@@ -37,6 +38,95 @@ def _table_records(table_data: list[list[str]]) -> list[dict[str, str]]:
         padded = row + [""] * max(0, len(headers) - len(row))
         records.append({header: padded[index] for index, header in enumerate(headers)})
     return records
+
+
+
+def _render_pdf_page_preview(pdf_bytes: bytes, page_number: int) -> bytes | None:
+    """Render one original PDF page for side-by-side extraction review."""
+    try:
+        with fitz.open(stream=pdf_bytes, filetype="pdf") as document:
+            if page_number < 1 or page_number > len(document):
+                return None
+            page = document[page_number - 1]
+            pixmap = page.get_pixmap(matrix=fitz.Matrix(1.2, 1.2), alpha=False)
+            return pixmap.tobytes("png")
+    except Exception:
+        return None
+
+
+def _render_extraction_quality_review(
+    filename: str,
+    pdf_bytes: bytes,
+    images: list,
+) -> None:
+    """Compare extracted image regions with original PDF pages and collect session feedback."""
+    if not images:
+        return
+
+    st.markdown("### Extraction quality review")
+    st.caption(
+        "Compare each extracted candidate with its original PDF page. "
+        "Your accept/reject selections are temporary and reset when the session ends."
+    )
+
+    accepted = 0
+    rejected = 0
+    undecided = 0
+
+    for index, extracted_image in enumerate(images, start=1):
+        metadata = extracted_image.metadata
+        pages = metadata.get("pages", [])
+        page_number = pages[0] if pages else None
+        kind = (
+            "Vector diagram candidate"
+            if metadata.get("extractor") == "pymupdf_vector_region"
+            else "Embedded raster image"
+        )
+        title = f"{kind} {index}"
+        if page_number:
+            title += f" — PDF page {page_number}"
+
+        with st.expander(title, expanded=False):
+            if page_number:
+                original_page = _render_pdf_page_preview(pdf_bytes, page_number)
+                left, right = st.columns(2)
+                with left:
+                    st.caption(f"Original PDF page {page_number}")
+                    if original_page:
+                        st.image(original_page, use_container_width=True)
+                    else:
+                        st.warning("Could not render the original PDF page.")
+                with right:
+                    st.caption("Extracted region/image")
+                    st.image(extracted_image.content, use_container_width=True)
+            else:
+                st.image(extracted_image.content, use_container_width=True)
+
+            st.caption(
+                f"Extractor: {metadata.get('extractor', 'unknown')} | "
+                f"Dimensions: {metadata.get('width', 'unknown')} × "
+                f"{metadata.get('height', 'unknown')} | "
+                f"SHA-256: {metadata.get('sha256', 'not available')[:16]}"
+            )
+
+            review_key = f"quality_review::{filename}::{metadata.get('sha256', index)}"
+            choice = st.radio(
+                "Candidate quality",
+                ["Not reviewed", "Accept", "Reject"],
+                key=review_key,
+                horizontal=True,
+            )
+            if choice == "Accept":
+                accepted += 1
+            elif choice == "Reject":
+                rejected += 1
+            else:
+                undecided += 1
+
+    st.write(
+        f"Review summary: **{accepted} accepted**, "
+        f"**{rejected} rejected**, **{undecided} not reviewed**."
+    )
 
 
 def render_upload_section() -> None:
@@ -140,7 +230,7 @@ def render_upload_section() -> None:
                         st.text(preview)
 
                 if images:
-                    st.markdown("**Embedded images**")
+                    st.markdown("**Extracted images and diagram candidates**")
                     for image_index, extracted_image in enumerate(images, start=1):
                         metadata = extracted_image.metadata
                         if "pages" in metadata:
@@ -164,6 +254,13 @@ def render_upload_section() -> None:
                             caption=f"{image_kind} {image_index} — {location} — {dimensions}",
                             use_container_width=True,
                         )
+
+                if uploaded_file.name.lower().endswith(".pdf") and images:
+                    _render_extraction_quality_review(
+                        uploaded_file.name,
+                        file_bytes,
+                        images,
+                    )
 
     st.warning(
         "Extraction preview only: source files and extracted units are currently "
