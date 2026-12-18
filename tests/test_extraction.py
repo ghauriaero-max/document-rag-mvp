@@ -1,10 +1,17 @@
-"""Tests for PDF and DOCX extraction."""
+""""Tests for PDF and DOCX extraction."""
 
 from io import BytesIO
 
 from docx import Document
 
-from services.extraction import extract_document, extract_docx
+from services.extraction import (
+    _expand_aligned_multiline_rows,
+    _extract_caption,
+    _looks_like_graph_axis_artifact,
+    _normalize_table,
+    extract_document,
+    extract_docx,
+)
 
 
 def make_docx_bytes() -> bytes:
@@ -25,21 +32,16 @@ def make_docx_bytes() -> bytes:
 
 def test_docx_extracts_paragraphs_and_table():
     units = extract_docx(make_docx_bytes(), "manual.docx")
-
     assert any(unit.unit_type == "text" and "Maintenance Manual" in unit.content for unit in units)
     table_units = [unit for unit in units if unit.unit_type == "table"]
     assert len(table_units) == 1
     assert "Input voltage | 28 V" in table_units[0].content
-    assert table_units[0].table_data == [
-        ["Parameter", "Value"],
-        ["Input voltage", "28 V"],
-    ]
+    assert table_units[0].table_data == [["Parameter", "Value"], ["Input voltage", "28 V"]]
 
 
 def test_docx_table_metadata_keeps_source_and_index():
     units = extract_docx(make_docx_bytes(), "manual.docx")
     table_units = [unit for unit in units if unit.unit_type == "table"]
-
     assert len(table_units) == 1
     assert table_units[0].metadata["source"] == "manual.docx"
     assert table_units[0].metadata["table_index"] == 0
@@ -64,9 +66,48 @@ def test_corrupt_pdf_is_rejected():
 
 
 def test_table_cells_are_padded_to_rectangular_shape():
-    from services.extraction import _normalize_table
+    assert _normalize_table([["A", "B"], ["one"]]) == [["A", "B"], ["one", ""]]
 
-    assert _normalize_table([["A", "B"], ["one"]]) == [
-        ["A", "B"],
-        ["one", ""],
+
+def test_aligned_multiline_numeric_cells_expand_into_rows():
+    assert _normalize_table([
+        ["Year", "Number"],
+        ["2009\\n2010\\n2011", "503\\n351\\n390"],
+    ]) == [
+        ["Year", "Number"],
+        ["2009", "503"],
+        ["2010", "351"],
+        ["2011", "390"],
     ]
+
+
+def test_wrapped_headers_remain_in_single_header_row():
+    assert _normalize_table([["Year", "Per Capita\\nIncome", "Revenue\\nper Student"]]) == [
+        ["Year", "Per Capita Income", "Revenue per Student"]
+    ]
+
+
+def test_merged_table_title_is_separated_as_caption():
+    caption, rows = _extract_caption([
+        ["PERSONAL INCOME AND\\nPUBLIC EDUCATION REVENUE\\nIN COUNTRY X", "", ""],
+        ["Year", "Per Capita Income", "Revenue per Student"],
+        ["1930", "$6,610", "$710"],
+    ])
+    assert caption == "PERSONAL INCOME AND PUBLIC EDUCATION REVENUE IN COUNTRY X"
+    assert rows[0] == ["Year", "Per Capita Income", "Revenue per Student"]
+
+
+def test_graph_axis_detection_rejects_probability_chart_artifact():
+    assert _looks_like_graph_axis_artifact([
+        ["0.18 0.30", "0.06 0.32 0.14"],
+        ["0 1 2 3 4 5\\nX", ""],
+    ])
+
+
+def test_normal_data_table_is_not_rejected_as_graph():
+    assert not _looks_like_graph_axis_artifact([
+        ["City", "Population"],
+        ["New York", "8,008"],
+        ["Los Angeles", "3,695"],
+    ])
+"
