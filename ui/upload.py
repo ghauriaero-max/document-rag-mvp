@@ -7,6 +7,37 @@ from services.extraction import extract_document
 from utils.validators import validate_document
 
 
+def _table_records(table_data: list[list[str]]) -> list[dict[str, str]]:
+    """Convert extracted table rows into records for a real Streamlit table."""
+    if not table_data:
+        return []
+
+    if len(table_data) > 1:
+        raw_headers = table_data[0]
+        data_rows = table_data[1:]
+    else:
+        raw_headers = [f"Column {index + 1}" for index in range(len(table_data[0]))]
+        data_rows = table_data
+
+    headers: list[str] = []
+    used: set[str] = set()
+    for index, header in enumerate(raw_headers):
+        base = header.strip() or f"Column {index + 1}"
+        candidate = base
+        suffix = 2
+        while candidate in used:
+            candidate = f"{base} ({suffix})"
+            suffix += 1
+        headers.append(candidate)
+        used.add(candidate)
+
+    records: list[dict[str, str]] = []
+    for row in data_rows:
+        padded = row + [""] * max(0, len(headers) - len(row))
+        records.append({header: padded[index] for index, header in enumerate(headers)})
+    return records
+
+
 def render_upload_section() -> None:
     """Render upload validation and an extraction preview."""
     st.subheader("Upload and inspect documents")
@@ -79,10 +110,18 @@ def render_upload_section() -> None:
                     )
                     heading = f"{unit.unit_type.title()} — {location}"
                     st.markdown(f"**{heading}**")
-                    preview = unit.content
-                    if len(preview) > 3000:
-                        preview = preview[:3000] + "\n\n[Preview truncated]"
-                    st.text(preview)
+
+                    if unit.unit_type == "table" and unit.table_data:
+                        records = _table_records(unit.table_data)
+                        if records:
+                            st.table(records)
+                        else:
+                            st.caption("The detected table did not contain displayable rows.")
+                    else:
+                        preview = unit.content
+                        if len(preview) > 3000:
+                            preview = preview[:3000] + "\n\n[Preview truncated]"
+                        st.text(preview)
 
     st.warning(
         "Extraction preview only: source files and extracted units are currently "
