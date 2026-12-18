@@ -147,13 +147,13 @@ def render_upload_section() -> None:
                             location = "PDF page(s): " + ", ".join(
                                 str(page) for page in metadata["pages"]
                             )
+                        else:
+                            location = f"DOCX image index: {metadata['image_indices'][0]}"
                         image_kind = (
                             "Vector diagram candidate"
                             if metadata.get("extractor") == "pymupdf_vector_region"
                             else "Embedded raster image"
                         )
-                        else:
-                            location = f"DOCX image index: {metadata['image_indices'][0]}"
                         dimensions = (
                             f"{metadata['width']} × {metadata['height']} px"
                             if metadata.get("width") and metadata.get("height")
