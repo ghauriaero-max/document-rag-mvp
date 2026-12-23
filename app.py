@@ -300,7 +300,41 @@ with settings_tab:
         st.write(f"{settings.max_upload_size_mb} MB")
     st.markdown("### API configuration")
     if settings.openai_api_key:
-        st.success("OpenAI API credentials are configured.")
+        st.success("OpenAI API key is present in the app configuration.")
+        st.caption("Presence alone does not confirm that the key is valid or that API billing/access is enabled.")
+        if st.button("Verify OpenAI Embeddings Connection", type="primary"):
+            try:
+                from langchain_openai import OpenAIEmbeddings
+                with st.spinner("Sending a small test request to the configured embedding model..."):
+                    client = OpenAIEmbeddings(
+                        model=settings.embedding_model,
+                        api_key=settings.openai_api_key,
+                    )
+                    test_vector = client.embed_query(
+                        "M2AI Document RAG connection verification."
+                    )
+                if test_vector and all(isinstance(value, (int, float)) for value in test_vector):
+                    st.session_state["openai_embeddings_verified"] = True
+                    st.session_state["openai_embeddings_dimensions"] = len(test_vector)
+                    st.success(
+                        f"Connection verified. Model: {settings.embedding_model} · "
+                        f"Vector dimensions: {len(test_vector):,}."
+                    )
+                else:
+                    st.session_state["openai_embeddings_verified"] = False
+                    st.error("The API returned an unexpected embedding response.")
+            except Exception as exc:
+                st.session_state["openai_embeddings_verified"] = False
+                st.error(
+                    "OpenAI verification failed. Check that the key is valid, the "
+                    "embedding model is available, and API billing/usage is enabled. "
+                    f"Error: {type(exc).__name__}: {exc}"
+                )
+        if st.session_state.get("openai_embeddings_verified"):
+            st.caption(
+                "Successful verification in this session · "
+                f"{st.session_state.get('openai_embeddings_dimensions', 0):,} dimensions."
+            )
     else:
         st.warning("OpenAI API key is not configured. Add it through Streamlit Cloud → App settings → Secrets. Never commit API keys to GitHub.")
 
