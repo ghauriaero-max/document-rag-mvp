@@ -102,7 +102,7 @@ if not st.session_state["authenticated_user"]:
               linear-gradient(90deg, rgba(4,15,35,.18), rgba(4,15,35,.32)),
               url("https://raw.githubusercontent.com/ghauriaero-max/document-rag-mvp/main/M%C2%B2AI%20Futuristic%20Intelligence%20Logo.png");
             background-size:cover;
-            background-position:center center;
+            background-position:65% center;
             background-repeat:no-repeat;
             background-attachment:fixed;
             min-height:100vh;
@@ -175,7 +175,7 @@ if not st.session_state["authenticated_user"]:
           }
           @media (max-width:800px) {
             .block-container { width:100%; max-width:100%; margin:0; padding:1.5rem 1rem 2rem; align-items:center; justify-content:flex-start; }
-            .stApp { background-position: center center; }
+            .stApp { background-position:58% center; }
           }
         </style>
         """,
