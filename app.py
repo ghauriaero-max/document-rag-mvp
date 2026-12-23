@@ -113,6 +113,7 @@ if not st.session_state["authenticated_user"]:
             100% { background-position:96% 52%; }
           }
           .stApp { position:relative; isolation:isolate; }
+          /* 1) Floating digital particles + 2) Pulsating holographic glow */
           .stApp::after {
             content:"";
             position:fixed;
@@ -120,17 +121,53 @@ if not st.session_state["authenticated_user"]:
             pointer-events:none;
             inset:-12%;
             background:
-              radial-gradient(ellipse at 78% 42%,rgba(31,190,196,.17) 0%,rgba(20,105,139,.09) 34%,transparent 66%),
-              radial-gradient(ellipse at 92% 76%,rgba(12,132,157,.12) 0%,transparent 54%),
-              linear-gradient(118deg,rgba(5,18,39,.02) 0%,rgba(31,153,171,.07) 48%,rgba(4,22,43,.02) 100%);
-            filter:blur(22px);
-            opacity:.75;
-            animation:m2ai-ambient-flow 18s ease-in-out infinite alternate;
+              radial-gradient(circle at 12% 22%,rgba(94,238,239,.52) 0 1.2px,transparent 2.8px),
+              radial-gradient(circle at 24% 68%,rgba(94,238,239,.38) 0 1px,transparent 2.6px),
+              radial-gradient(circle at 39% 35%,rgba(94,238,239,.42) 0 1.3px,transparent 3px),
+              radial-gradient(circle at 53% 79%,rgba(94,238,239,.34) 0 1px,transparent 2.5px),
+              radial-gradient(circle at 67% 18%,rgba(94,238,239,.4) 0 1.2px,transparent 2.8px),
+              radial-gradient(circle at 83% 58%,rgba(94,238,239,.46) 0 1.2px,transparent 3px),
+              radial-gradient(circle at 91% 29%,rgba(94,238,239,.32) 0 1px,transparent 2.5px),
+              radial-gradient(ellipse at 78% 42%,rgba(31,190,196,.2) 0%,rgba(20,105,139,.1) 34%,transparent 66%),
+              radial-gradient(ellipse at 92% 76%,rgba(12,132,157,.14) 0%,transparent 54%),
+              linear-gradient(118deg,rgba(5,18,39,.02) 0%,rgba(31,153,171,.08) 48%,rgba(4,22,43,.02) 100%);
+            background-size:100% 100%;
+            filter:blur(12px);
+            opacity:.68;
+            animation:m2ai-particles-float 22s ease-in-out infinite alternate,m2ai-hologram-pulse 7s ease-in-out infinite,m2ai-ambient-flow 18s ease-in-out infinite alternate;
+          }
+          /* 3) A restrained cyan scanning beam */
+          .stApp::before {
+            content:"";
+            position:fixed;
+            z-index:0;
+            pointer-events:none;
+            left:-18%;
+            top:0;
+            width:34%;
+            height:100%;
+            background:linear-gradient(90deg,transparent,rgba(79,232,238,.025) 28%,rgba(93,242,245,.16) 50%,rgba(79,232,238,.025) 72%,transparent);
+            filter:blur(10px);
+            transform:skewX(-16deg);
+            animation:m2ai-scan 9s ease-in-out infinite;
+          }
+          @keyframes m2ai-particles-float {
+            0% { transform:translate3d(-1.2%,1%,0); }
+            100% { transform:translate3d(1.4%,-1.2%,0); }
+          }
+          @keyframes m2ai-hologram-pulse {
+            0%,100% { opacity:.48; filter:blur(15px) brightness(.9); }
+            50% { opacity:.82; filter:blur(20px) brightness(1.2); }
           }
           @keyframes m2ai-ambient-flow {
-            0% { transform:translate3d(-1.5%,0,0) scale(1); opacity:.55; }
-            50% { opacity:.82; }
-            100% { transform:translate3d(1.5%,-1%,0) scale(1.035); opacity:.68; }
+            0% { background-position:0% 0%; }
+            100% { background-position:3% 2%; }
+          }
+          @keyframes m2ai-scan {
+            0%,12% { transform:translateX(0) skewX(-16deg); opacity:0; }
+            20% { opacity:.8; }
+            82% { opacity:.8; }
+            100% { transform:translateX(390%) skewX(-16deg); opacity:0; }
           }
           .block-container {
             position:relative;
@@ -216,7 +253,7 @@ if not st.session_state["authenticated_user"]:
             to { opacity:1; transform:translate(0,0); }
           }
           @media (prefers-reduced-motion:reduce) {
-            .stApp, .stApp::after { animation:none; }
+            .stApp, .stApp::before, .stApp::after { animation:none; }
             [data-testid="stForm"] { animation:none; }
           }
           @media (max-width:800px) {
