@@ -112,7 +112,7 @@ if not st.session_state["authenticated_user"]:
             max-width:none;
             min-height:100vh;
             margin:0;
-            padding:1.2rem 2rem 3rem 3rem;
+            padding:.65rem 1.25rem 3rem 3rem;
             display:flex;
             flex-direction:column;
             align-items:flex-end;
@@ -120,7 +120,9 @@ if not st.session_state["authenticated_user"]:
           }
           .block-container > div {
             width:min(100%, 300px);
+            align-self:flex-end;
             margin-left:auto;
+            margin-right:0;
           }
           .login-kicker {
             color:#77e6ed; font-size:.68rem; font-weight:800;
