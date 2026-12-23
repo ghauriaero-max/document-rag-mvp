@@ -100,7 +100,7 @@ if not st.session_state["authenticated_user"]:
           .stApp {
             background-image:
               linear-gradient(90deg, rgba(4,15,35,.18), rgba(4,15,35,.32)),
-              url("https://raw.githubusercontent.com/ghauriaero-max/document-rag-mvp/main/assets/M2AI_logo.webp");
+              url("https://raw.githubusercontent.com/ghauriaero-max/document-rag-mvp/main/M%C2%B2AI%20Futuristic%20Intelligence%20Logo.png");
             background-size:cover;
             background-position:center center;
             background-repeat:no-repeat;
