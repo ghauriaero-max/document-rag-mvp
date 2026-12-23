@@ -118,21 +118,19 @@ if not st.session_state["authenticated_user"]:
             position:fixed;
             z-index:0;
             pointer-events:none;
-            left:-35%;
-            top:0;
-            width:24%;
-            height:100%;
-            opacity:0;
-            background:linear-gradient(90deg,transparent 0%,rgba(47,211,224,.025) 20%,rgba(83,224,237,.16) 50%,rgba(47,211,224,.025) 80%,transparent 100%);
-            filter:blur(10px);
-            transform:skewX(-16deg);
-            animation:m2ai-scan-light 9s ease-in-out infinite;
+            inset:-12%;
+            background:
+              radial-gradient(ellipse at 78% 42%,rgba(31,190,196,.17) 0%,rgba(20,105,139,.09) 34%,transparent 66%),
+              radial-gradient(ellipse at 92% 76%,rgba(12,132,157,.12) 0%,transparent 54%),
+              linear-gradient(118deg,rgba(5,18,39,.02) 0%,rgba(31,153,171,.07) 48%,rgba(4,22,43,.02) 100%);
+            filter:blur(22px);
+            opacity:.75;
+            animation:m2ai-ambient-flow 18s ease-in-out infinite alternate;
           }
-          @keyframes m2ai-scan-light {
-            0%,12% { left:-35%; opacity:0; }
-            22% { opacity:.8; }
-            68% { opacity:.8; }
-            88%,100% { left:115%; opacity:0; }
+          @keyframes m2ai-ambient-flow {
+            0% { transform:translate3d(-1.5%,0,0) scale(1); opacity:.55; }
+            50% { opacity:.82; }
+            100% { transform:translate3d(1.5%,-1%,0) scale(1.035); opacity:.68; }
           }
           .block-container {
             position:relative;
