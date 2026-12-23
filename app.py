@@ -125,38 +125,38 @@ if not st.session_state["authenticated_user"]:
             margin-right:0;
           }
           .login-kicker {
-            color:#087eaa; font-size:.68rem; font-weight:800;
+            color:#73e6e7; font-size:.68rem; font-weight:800;
             letter-spacing:.18em; text-transform:uppercase; text-align:center;
             margin-bottom:.45rem;
           }
-          .login-kicker-bottom { margin-top:.8rem; margin-bottom:0; color:#d0e0ed; }
+          .login-kicker-bottom { margin-top:.8rem; margin-bottom:0; color:#a9dfe4; }
           .login-title { text-align:center; }
           .login-subtitle { text-align:center; }
           [data-testid="stForm"] {
-            background:rgba(247,251,255,.96);
-            border:1px solid rgba(93,207,226,.9);
-            border-top:5px solid #08a9c1;
+            background:linear-gradient(145deg,rgba(8,25,47,.94),rgba(10,48,66,.91));
+            border:1px solid rgba(83,211,220,.58);
+            border-top:4px solid #21c6c8;
             border-radius:20px;
             padding:1.15rem 1.25rem 1.05rem;
             min-height:310px;
-            box-shadow:0 24px 70px rgba(0,0,0,.48);
-            backdrop-filter:blur(16px);
+            box-shadow:0 24px 70px rgba(0,0,0,.52),0 0 28px rgba(24,190,199,.12);
+            backdrop-filter:blur(18px);
           }
           [data-testid="stForm"] label,
           [data-testid="stForm"] p,
           [data-testid="stForm"] [data-testid="stMarkdownContainer"] {
-            color:#102944 !important;
+            color:#e5f2f7 !important;
             font-weight:650;
           }
           [data-testid="stForm"] input {
-            background:#fff;
-            border:1px solid #b8c9d8;
+            background:rgba(235,246,250,.97);
+            border:1px solid rgba(112,190,204,.72);
             border-radius:9px;
-            color:#13243a;
+            color:#10283d;
           }
           [data-testid="stForm"] input:focus {
-            border-color:#079eaf;
-            box-shadow:0 0 0 2px rgba(7,158,175,.14);
+            border-color:#28d0d0;
+            box-shadow:0 0 0 2px rgba(40,208,208,.2);
           }
           .login-title {
             color:#fff !important;
@@ -170,7 +170,7 @@ if not st.session_state["authenticated_user"]:
           [data-testid="stFormSubmitButton"] button {
             min-height:2.8rem;
             border-radius:10px;
-            background:linear-gradient(110deg,#087eaa,#08a8b5);
+            background:linear-gradient(110deg,#087f9c,#13b9ae);
             border:0;
             color:white;
             font-weight:800;
