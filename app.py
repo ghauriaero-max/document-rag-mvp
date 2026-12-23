@@ -119,7 +119,7 @@ if not st.session_state["authenticated_user"]:
             justify-content:flex-start;
           }
           .block-container > div {
-            width:min(100%, 410px);
+            width:min(100%, 500px);
             margin-left:auto;
           }
           .login-kicker {
@@ -131,7 +131,8 @@ if not st.session_state["authenticated_user"]:
             border:1px solid rgba(93,207,226,.9);
             border-top:5px solid #08a9c1;
             border-radius:20px;
-            padding:1.55rem 1.6rem 1.35rem;
+            padding:2.2rem 2rem 2rem;
+            min-height:440px;
             box-shadow:0 24px 70px rgba(0,0,0,.48);
             backdrop-filter:blur(16px);
           }
