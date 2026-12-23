@@ -5,6 +5,7 @@ from pathlib import Path
 
 from config import settings
 from ui.upload import render_upload_section
+from services.authentication import authenticate, configured_users
 
 LOGO_PATH = Path(__file__).parent / "assets" / "M2AI_logo.webp"
 
@@ -85,6 +86,60 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
+
+# Demo authentication gate. Credentials are read only from Streamlit Secrets.
+if "authenticated_user" not in st.session_state:
+    st.session_state["authenticated_user"] = None
+
+if not st.session_state["authenticated_user"]:
+    st.markdown(
+        """
+        <style>
+          [data-testid="stSidebar"] { display:none; }
+          .block-container { max-width:1080px; padding-top:3rem; }
+          .login-shell { background:linear-gradient(125deg,#0d2039 0%,#123b54 62%,#087d88 125%);
+            border-radius:24px; padding:2.1rem 2.2rem; color:#fff; margin:1rem 0 1.5rem;
+            box-shadow:0 18px 48px #0d203926; }
+          .login-kicker { color:#73d8d2; font-size:.68rem; font-weight:800; letter-spacing:.18em; }
+          .login-heading { color:#fff; font-family:Manrope,sans-serif; font-size:2rem; font-weight:800;
+            line-height:1.15; margin-top:.65rem; }
+          .login-copy { color:#d0e0e9; font-size:.9rem; line-height:1.65; margin-top:.6rem; max-width:560px; }
+          div[data-testid="stForm"] { background:#fff; border:1px solid #e4eaf0; border-radius:18px;
+            padding:1.35rem 1.45rem; box-shadow:0 8px 30px #14283d0c; }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
+    left, right = st.columns([1.15, 1], gap="large", vertical_alignment="center")
+    with left:
+        if LOGO_PATH.exists():
+            st.image(str(LOGO_PATH), width=390)
+        st.markdown(
+            '<div class="login-shell"><div class="login-kicker">SECURE WORKSPACE ACCESS</div>'
+            '<div class="login-heading">Your technical knowledge, protected.</div>'
+            '<div class="login-copy">Sign in to access the M2AI Document Intelligence workspace. '
+            'This demonstration uses two provisioned team accounts.</div></div>',
+            unsafe_allow_html=True,
+        )
+    with right:
+        st.markdown('<div class="section-kicker">WELCOME BACK</div>', unsafe_allow_html=True)
+        st.subheader("Sign in to M2AI")
+        st.caption("Enter your team username and password to continue.")
+        with st.form("m2ai_login_form", clear_on_submit=False):
+            username = st.text_input("Username", placeholder="Enter your username", autocomplete="username")
+            password = st.text_input("Password", type="password", placeholder="Enter your password", autocomplete="current-password")
+            submitted = st.form_submit_button("Sign in", type="primary", use_container_width=True)
+        if submitted:
+            if authenticate(username, password):
+                st.session_state["authenticated_user"] = username.strip().lower()
+                st.rerun()
+            else:
+                st.error("Invalid username or password. Please try again.")
+        if not configured_users():
+            st.warning("Authentication accounts are not configured yet. Add the account settings in Streamlit Cloud → App settings → Secrets.")
+    st.caption("M2AI · Document Intelligence · Team access demonstration")
+    st.stop()
+
 with st.sidebar:
     if LOGO_PATH.exists():
         st.image(str(LOGO_PATH), use_container_width=True)
@@ -103,6 +158,10 @@ with st.sidebar:
     st.markdown("◈  Diagram inspection")
     st.markdown("⌘  LangChain indexing")
     st.divider()
+    st.markdown("Signed in as **" + st.session_state["authenticated_user"] + "**")
+    if st.button("Sign out", use_container_width=True):
+        st.session_state["authenticated_user"] = None
+        st.rerun()
     st.markdown('<div class="side-label">Environment</div>', unsafe_allow_html=True)
     st.markdown('<div class="side-foot">MVP DEVELOPMENT<br/>Cloud workspace · Streamlit</div>', unsafe_allow_html=True)
 
