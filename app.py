@@ -106,6 +106,11 @@ if not st.session_state["authenticated_user"]:
             background-repeat:no-repeat;
             background-attachment:fixed;
             min-height:100vh;
+            animation:m2ai-logo-drift 26s ease-in-out infinite alternate;
+          }
+          @keyframes m2ai-logo-drift {
+            0% { background-position:87% 48%; }
+            100% { background-position:96% 52%; }
           }
           .block-container {
             width:100%;
