@@ -132,10 +132,16 @@ def _render_extraction_quality_review(
 
 def render_upload_section() -> None:
     """Render upload validation and a text, table, and image extraction preview."""
-    st.subheader("Upload and inspect documents")
+    st.markdown('<div class="section-kicker">DOCUMENT INGESTION</div>', unsafe_allow_html=True)
+    st.subheader("Document workspace")
     st.caption(
-        f"Supported formats: PDF and DOCX. Maximum size: "
-        f"{settings.max_upload_size_mb} MB per file."
+        f"Upload technical manuals, inspect extracted knowledge units, and prepare "
+        f"documents for semantic search. PDF and DOCX · Up to {settings.max_upload_size_mb} MB per file."
+    )
+    st.markdown(
+        '<div class="info-card"><h4>Supported document formats</h4>'
+        '<p>PDF manuals · DOCX documents · Text · Structured tables · Embedded images · Vector diagram candidates</p></div>',
+        unsafe_allow_html=True,
     )
 
     uploaded_files = st.file_uploader(
@@ -149,7 +155,7 @@ def render_upload_section() -> None:
         st.info("Select one or more PDF or DOCX files to validate and extract.")
         return
 
-    st.write(f"Selected files: {len(uploaded_files)}")
+    st.markdown(f"**{len(uploaded_files)} file(s) selected for processing**")
 
     for uploaded_file in uploaded_files:
         file_bytes = uploaded_file.getvalue()
@@ -160,8 +166,8 @@ def render_upload_section() -> None:
         )
 
         with st.container(border=True):
-            st.write(f"**{uploaded_file.name}**")
-            st.caption(f"Size: {uploaded_file.size / (1024 * 1024):.2f} MB")
+            st.markdown(f"### {uploaded_file.name}")
+            st.caption(f"DOCUMENT · {uploaded_file.size / (1024 * 1024):.2f} MB")
 
             if not validation.valid:
                 st.error(validation.message)
@@ -264,7 +270,8 @@ def render_upload_section() -> None:
                     )
 
     st.divider()
-    st.subheader("LangChain vector indexing")
+    st.markdown('<div class="section-kicker">SEMANTIC SEARCH PREPARATION</div>', unsafe_allow_html=True)
+    st.subheader("Vector index")
     st.caption(
         "Build an in-memory FAISS index from the extracted text and tables. "
         "Text is chunked with LangChain; each table is kept as one knowledge unit."
