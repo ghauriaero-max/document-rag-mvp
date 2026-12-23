@@ -96,48 +96,94 @@ if not st.session_state["authenticated_user"]:
         """
         <style>
           [data-testid="stSidebar"] { display:none; }
-          .block-container { max-width:1080px; padding-top:3rem; }
-          .login-shell { background:linear-gradient(125deg,#0d2039 0%,#123b54 62%,#087d88 125%);
-            border-radius:24px; padding:2.1rem 2.2rem; color:#fff; margin:1rem 0 1.5rem;
-            box-shadow:0 18px 48px #0d203926; }
-          .login-kicker { color:#73d8d2; font-size:.68rem; font-weight:800; letter-spacing:.18em; }
-          .login-heading { color:#fff; font-family:Manrope,sans-serif; font-size:2rem; font-weight:800;
-            line-height:1.15; margin-top:.65rem; }
-          .login-copy { color:#d0e0e9; font-size:.9rem; line-height:1.65; margin-top:.6rem; max-width:560px; }
-          div[data-testid="stForm"] { background:#fff; border:1px solid #e4eaf0; border-radius:18px;
-            padding:1.35rem 1.45rem; box-shadow:0 8px 30px #14283d0c; }
+          [data-testid="stHeader"] { background:transparent; }
+          .stApp {
+            background-image:
+              linear-gradient(90deg, rgba(4,15,35,.18), rgba(4,15,35,.32)),
+              url("https://raw.githubusercontent.com/ghauriaero-max/document-rag-mvp/main/assets/M2AI_logo.webp");
+            background-size:cover;
+            background-position:center center;
+            background-repeat:no-repeat;
+            background-attachment:fixed;
+            min-height:100vh;
+          }
+          .block-container {
+            max-width:520px;
+            min-height:100vh;
+            margin-left:auto;
+            margin-right:5vw;
+            padding-top:clamp(5rem,18vh,12rem);
+            padding-bottom:3rem;
+          }
+          .login-kicker {
+            color:#77e6ed; font-size:.68rem; font-weight:800;
+            letter-spacing:.18em; text-transform:uppercase;
+          }
+          [data-testid="stForm"] {
+            background:rgba(7,24,49,.88);
+            border:1px solid rgba(125,218,238,.35);
+            border-radius:20px;
+            padding:1.5rem 1.55rem 1.25rem;
+            box-shadow:0 22px 65px rgba(0,0,0,.38);
+            backdrop-filter:blur(14px);
+          }
+          [data-testid="stForm"] label,
+          [data-testid="stForm"] p,
+          [data-testid="stForm"] [data-testid="stMarkdownContainer"] {
+            color:#f4f8fc !important;
+          }
+          [data-testid="stForm"] input {
+            background:rgba(255,255,255,.96);
+            border:1px solid #b8c9d8;
+            border-radius:9px;
+            color:#13243a;
+          }
+          .login-title {
+            color:#fff !important;
+            font-family:Manrope,sans-serif;
+            font-size:1.9rem;
+            font-weight:800;
+            letter-spacing:-.04em;
+            margin:.4rem 0 .2rem;
+          }
+          .login-subtitle { color:#d0e0ed; font-size:.88rem; margin-bottom:1rem; }
+          [data-testid="stFormSubmitButton"] button {
+            min-height:2.8rem;
+            border-radius:10px;
+            background:linear-gradient(110deg,#087eaa,#08a8b5);
+            border:0;
+            color:white;
+            font-weight:800;
+          }
+          [data-testid="stAlert"] { background:rgba(255,255,255,.95); }
+          .login-footer {
+            color:#e1edf5; text-align:center; font-size:.72rem;
+            text-shadow:0 1px 5px #00152d; margin-top:1rem;
+          }
+          @media (max-width:800px) {
+            .block-container { max-width:100%; margin:0 auto; padding:4rem 1rem 2rem; }
+            .stApp { background-position: center center; }
+          }
         </style>
         """,
         unsafe_allow_html=True,
     )
-    left, right = st.columns([1.15, 1], gap="large", vertical_alignment="center")
-    with left:
-        if LOGO_PATH.exists():
-            st.image(str(LOGO_PATH), width=390)
-        st.markdown(
-            '<div class="login-shell"><div class="login-kicker">SECURE WORKSPACE ACCESS</div>'
-            '<div class="login-heading">Your technical knowledge, protected.</div>'
-            '<div class="login-copy">Sign in to access the M2AI Document Intelligence workspace. '
-            'This demonstration uses two provisioned team accounts.</div></div>',
-            unsafe_allow_html=True,
-        )
-    with right:
-        st.markdown('<div class="section-kicker">WELCOME BACK</div>', unsafe_allow_html=True)
-        st.subheader("Sign in to M2AI")
-        st.caption("Enter your team username and password to continue.")
-        with st.form("m2ai_login_form", clear_on_submit=False):
-            username = st.text_input("Username", placeholder="Enter your username", autocomplete="username")
-            password = st.text_input("Password", type="password", placeholder="Enter your password", autocomplete="current-password")
-            submitted = st.form_submit_button("Sign in", type="primary", use_container_width=True)
-        if submitted:
-            if authenticate(username, password):
-                st.session_state["authenticated_user"] = username.strip().lower()
-                st.rerun()
-            else:
-                st.error("Invalid username or password. Please try again.")
-        if not configured_users():
-            st.warning("Authentication accounts are not configured yet. Add the account settings in Streamlit Cloud → App settings → Secrets.")
-    st.caption("M2AI · Document Intelligence · Team access demonstration")
+    st.markdown('<div class="login-kicker">M2AI · SECURE WORKSPACE</div>', unsafe_allow_html=True)
+    st.markdown('<div class="login-title">Welcome back</div>', unsafe_allow_html=True)
+    st.markdown('<div class="login-subtitle">Sign in to access Document Intelligence.</div>', unsafe_allow_html=True)
+    with st.form("m2ai_login_form", clear_on_submit=False):
+        username = st.text_input("Username", placeholder="Enter your username", autocomplete="username")
+        password = st.text_input("Password", type="password", placeholder="Enter your password", autocomplete="current-password")
+        submitted = st.form_submit_button("Sign in", type="primary", use_container_width=True)
+    if submitted:
+        if authenticate(username, password):
+            st.session_state["authenticated_user"] = username.strip().lower()
+            st.rerun()
+        else:
+            st.error("Invalid username or password. Please try again.")
+    if not configured_users():
+        st.warning("Authentication accounts are not configured yet. Add the account settings in Streamlit Cloud → App settings → Secrets.")
+    st.markdown('<div class="login-footer">M2AI · Intelligence for a brighter tomorrow</div>', unsafe_allow_html=True)
     st.stop()
 
 with st.sidebar:
