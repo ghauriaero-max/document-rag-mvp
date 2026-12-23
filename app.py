@@ -199,7 +199,6 @@ if not st.session_state["authenticated_user"]:
             st.error("Invalid username or password. Please try again.")
     if not configured_users():
         st.warning("Authentication accounts are not configured yet. Add the account settings in Streamlit Cloud → App settings → Secrets.")
-    st.markdown('<div class="login-footer">M2AI · Intelligence for a brighter tomorrow</div>', unsafe_allow_html=True)
     st.stop()
 
 with st.sidebar:
