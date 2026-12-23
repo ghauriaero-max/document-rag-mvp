@@ -129,7 +129,7 @@ if not st.session_state["authenticated_user"]:
             letter-spacing:.18em; text-transform:uppercase; text-align:center;
             margin-bottom:.45rem;
           }
-          .login-kicker-bottom { margin-top:.8rem; margin-bottom:0; color:#a9dfe4; }
+          .login-kicker-bottom { margin-top:.8rem; margin-bottom:0; color:#aeb8c2; }
           .login-title { text-align:center; }
           .login-subtitle { text-align:center; }
           [data-testid="stForm"] {
