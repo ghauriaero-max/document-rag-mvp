@@ -187,10 +187,10 @@ if not st.session_state["authenticated_user"]:
         """,
         unsafe_allow_html=True,
     )
+    st.markdown('<div class="login-kicker">M2AI · SECURE WORKSPACE</div>', unsafe_allow_html=True)
+    st.markdown('<div class="login-title">Welcome back</div>', unsafe_allow_html=True)
+    st.markdown('<div class="login-subtitle">Sign in to access Document Intelligence.</div>', unsafe_allow_html=True)
     with st.form("m2ai_login_form", clear_on_submit=False):
-        st.markdown('<div class="login-kicker">M2AI · SECURE WORKSPACE</div>', unsafe_allow_html=True)
-        st.markdown('<div class="login-title">Welcome back</div>', unsafe_allow_html=True)
-        st.markdown('<div class="login-subtitle">Sign in to access Document Intelligence.</div>', unsafe_allow_html=True)
         username = st.text_input("Username", placeholder="Enter your username", autocomplete="username")
         password = st.text_input("Password", type="password", placeholder="Enter your password", autocomplete="current-password")
         submitted = st.form_submit_button("Sign in", type="primary", use_container_width=True)
