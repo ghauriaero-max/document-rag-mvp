@@ -119,7 +119,7 @@ if not st.session_state["authenticated_user"]:
             justify-content:flex-start;
           }
           .block-container > div {
-            width:min(100%, 390px);
+            width:min(100%, 340px);
             margin-left:auto;
           }
           .login-kicker {
