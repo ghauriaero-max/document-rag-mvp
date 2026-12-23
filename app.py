@@ -138,6 +138,7 @@ if not st.session_state["authenticated_user"]:
           .login-title { text-align:center; }
           .login-subtitle { text-align:center; }
           [data-testid="stForm"] {
+            animation:m2ai-panel-slide-in 850ms cubic-bezier(.2,.75,.25,1) both;
             background:linear-gradient(145deg,rgba(8,25,47,.94),rgba(10,48,66,.91));
             border:1px solid rgba(83,211,220,.58);
             border-top:4px solid #21c6c8;
@@ -187,6 +188,13 @@ if not st.session_state["authenticated_user"]:
           .login-footer {
             color:#e1edf5; text-align:center; font-size:.72rem;
             text-shadow:0 1px 5px #00152d; margin-top:1rem;
+          }
+          @keyframes m2ai-panel-slide-in {
+            from { opacity:0; transform:translate(42px,-14px); }
+            to { opacity:1; transform:translate(0,0); }
+          }
+          @media (prefers-reduced-motion:reduce) {
+            [data-testid="stForm"] { animation:none; }
           }
           @media (max-width:800px) {
             .block-container { width:100%; max-width:100%; margin:0; padding:1.5rem 1rem 2rem; align-items:center; justify-content:flex-start; }
