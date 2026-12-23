@@ -1,9 +1,12 @@
 """Premium enterprise-style interface for the M2AI Document RAG workspace."""
 
 import streamlit as st
+from pathlib import Path
 
 from config import settings
 from ui.upload import render_upload_section
+
+LOGO_PATH = Path(__file__).parent / "assets" / "M2AI_logo.webp"
 
 st.set_page_config(
     page_title="M2AI | Document Intelligence",
@@ -83,11 +86,14 @@ st.markdown(
 )
 
 with st.sidebar:
-    st.markdown(
-        '<div class="brand-lockup"><div class="brand-symbol">◈</div>'
-        '<div><div class="brand-name">M2AI</div><div class="brand-caption">DOCUMENT INTELLIGENCE</div></div></div>',
-        unsafe_allow_html=True,
-    )
+    if LOGO_PATH.exists():
+        st.image(str(LOGO_PATH), use_container_width=True)
+    else:
+        st.markdown(
+            '<div class="brand-lockup"><div class="brand-symbol">◈</div>'
+            '<div><div class="brand-name">M2AI</div><div class="brand-caption">DOCUMENT INTELLIGENCE</div></div></div>',
+            unsafe_allow_html=True,
+        )
     st.markdown('<div class="side-label">Workspace</div>', unsafe_allow_html=True)
     st.caption("Technical knowledge environment")
     st.divider()
@@ -100,12 +106,18 @@ with st.sidebar:
     st.markdown('<div class="side-label">Environment</div>', unsafe_allow_html=True)
     st.markdown('<div class="side-foot">MVP DEVELOPMENT<br/>Cloud workspace · Streamlit</div>', unsafe_allow_html=True)
 
+
 st.markdown(
     '<div class="topline"><div class="eyebrow">M2AI &nbsp; / &nbsp; KNOWLEDGE WORKSPACE</div>'
     '<div class="live-chip"><span class="live-dot"></span> DEVELOPMENT BUILD</div></div>',
     unsafe_allow_html=True,
 )
-st.title("Document Intelligence")
+brand_col, title_col = st.columns([1, 4], vertical_alignment="center")
+with brand_col:
+    if LOGO_PATH.exists():
+        st.image(str(LOGO_PATH), width=150)
+with title_col:
+    st.title("Document Intelligence")
 st.markdown(
     '<div style="color:#718096;font-size:.98rem;max-width:790px;margin-top:-.35rem;">'
     'A focused workspace for transforming technical documentation into structured, searchable knowledge.</div>',
