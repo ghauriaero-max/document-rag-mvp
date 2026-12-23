@@ -1,4 +1,4 @@
-"""Entry point for the Document RAG MVP Streamlit application."""
+"""Premium enterprise-style interface for the M2AI Document RAG workspace."""
 
 import streamlit as st
 
@@ -6,50 +6,77 @@ from config import settings
 from ui.upload import render_upload_section
 
 st.set_page_config(
-    page_title=settings.app_name,
+    page_title="M2AI | Document Intelligence",
     page_icon="◈",
     layout="wide",
     initial_sidebar_state="expanded",
 )
 
-# Lightweight design system: restrained navy/teal palette, generous spacing,
-# clear hierarchy, and responsive Streamlit-native components.
 st.markdown(
     """
     <style>
       @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap');
-      :root { --ink:#17263c; --muted:#68788d; --teal:#087e8b; --line:#e4eaf0; --panel:#f6f9fb; }
+      :root {
+        --navy:#101f33; --navy-2:#172b43; --ink:#17263b; --muted:#718096;
+        --teal:#0b8790; --teal-bright:#16a6a0; --line:#e6ebf1;
+        --canvas:#f5f7fa; --white:#ffffff;
+      }
       html, body, [class*="css"] { font-family:'DM Sans',sans-serif; }
-      .stApp { background:linear-gradient(180deg,#f7fafc 0%,#ffffff 320px); color:var(--ink); }
-      [data-testid="stHeader"] { background:rgba(247,250,252,.88); }
-      .block-container { max-width:1440px; padding-top:2.2rem; padding-bottom:3rem; }
-      h1,h2,h3 { font-family:'Manrope','DM Sans',sans-serif !important; color:var(--ink); letter-spacing:-.035em; }
-      h1 { font-size:2.25rem !important; font-weight:800 !important; }
-      h2 { font-weight:700 !important; }
-      [data-testid="stSidebar"] { background:#14263d; border-right:1px solid #203650; }
+      .stApp { background:var(--canvas); color:var(--ink); }
+      [data-testid="stHeader"] { background:rgba(245,247,250,.88); }
+      .block-container { max-width:1480px; padding:2rem 2.4rem 3rem; }
+      h1,h2,h3,h4 { font-family:'Manrope','DM Sans',sans-serif !important; color:var(--ink); letter-spacing:-.035em; }
+      h1 { font-size:2.45rem !important; font-weight:800 !important; line-height:1.12 !important; }
+      h2 { font-size:1.55rem !important; font-weight:750 !important; }
+      h3 { font-size:1.15rem !important; font-weight:700 !important; }
+      p,li { line-height:1.58; }
+      [data-testid="stSidebar"] { background:linear-gradient(165deg,#102138 0%,#172d47 58%,#12333d 100%); border-right:1px solid #203750; }
       [data-testid="stSidebar"] * { color:#edf4fa !important; }
-      [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p { color:#b8c8d8 !important; }
-      .brand-mark { width:42px;height:42px;border-radius:13px;background:linear-gradient(135deg,#0b8b98,#42b8a9);display:flex;align-items:center;justify-content:center;color:white;font-size:22px;font-weight:800;box-shadow:0 8px 20px #087e8b33; }
-      .eyebrow { color:var(--teal);font-size:.72rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;margin-bottom:.45rem; }
-      .hero { padding:1.35rem 1.5rem;border:1px solid var(--line);border-radius:20px;background:linear-gradient(115deg,#ffffff 0%,#f0f8f8 100%);box-shadow:0 8px 30px #1c355008;margin-bottom:1.35rem; }
-      .hero-sub { color:var(--muted);font-size:1rem;max-width:760px;line-height:1.6; }
-      .status-pill { display:inline-block;padding:.35rem .7rem;border-radius:999px;background:#e7f5f2;color:#087e70;font-size:.75rem;font-weight:700;border:1px solid #cce9e3; }
-      div[data-testid="stMetric"] { background:white;border:1px solid var(--line);padding:1rem 1.1rem;border-radius:15px;box-shadow:0 5px 18px #1c355006; }
-      div[data-testid="stMetricLabel"] { color:var(--muted);font-weight:600; }
-      div[data-testid="stMetricValue"] { color:var(--ink);font-family:'Manrope',sans-serif;font-weight:800; }
-      .section-kicker { color:var(--teal);font-size:.72rem;text-transform:uppercase;letter-spacing:.12em;font-weight:700;margin-bottom:.2rem; }
-      .info-card { background:white;border:1px solid var(--line);border-radius:16px;padding:1.1rem 1.2rem;height:100%; }
-      .info-card h4 { margin:.2rem 0 .35rem 0;color:var(--ink);font-family:'Manrope',sans-serif;font-size:1rem; }
-      .info-card p { color:var(--muted);font-size:.9rem;line-height:1.5;margin:0; }
-      .step-number { display:inline-flex;width:27px;height:27px;border-radius:9px;align-items:center;justify-content:center;background:#e7f4f4;color:var(--teal);font-weight:800;margin-bottom:.5rem; }
-      div[data-baseweb="tab-list"] { gap:.35rem;border-bottom:1px solid var(--line); }
-      button[data-baseweb="tab"] { border-radius:10px 10px 0 0;padding:.65rem 1rem;font-weight:600; }
-      .stButton > button[kind="primary"] { background:linear-gradient(110deg,#087e8b,#119b91);border:0;border-radius:10px;font-weight:700;padding:.62rem 1rem; }
-      .stButton > button { border-radius:10px; }
-      [data-testid="stFileUploader"] { border:1px dashed #a8bac8;border-radius:15px;background:#fbfdfe;padding:.5rem; }
-      [data-testid="stExpander"] { border:1px solid var(--line);border-radius:12px;background:#fff; }
-      hr { border-color:var(--line); }
+      [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p { color:#aebed0 !important; }
+      [data-testid="stSidebar"] hr { border-color:#34495f; }
+      .brand-lockup { display:flex;align-items:center;gap:12px;padding:.4rem .15rem 1.35rem; }
+      .brand-symbol { width:44px;height:44px;border-radius:14px;background:linear-gradient(145deg,#19a9a5,#087d8b);display:flex;align-items:center;justify-content:center;color:#fff;font-family:Manrope;font-size:24px;font-weight:800;box-shadow:0 9px 24px #07152266; }
+      .brand-name { font-family:Manrope;font-size:1.08rem;font-weight:800;color:#fff;letter-spacing:.02em; }
+      .brand-caption { font-size:.63rem;letter-spacing:.16em;color:#a9bdce;margin-top:2px; }
+      .side-label { font-size:.64rem;letter-spacing:.16em;font-weight:700;color:#7f9bb1;text-transform:uppercase;margin:.65rem 0 .55rem; }
+      .side-foot { color:#9eb1c2;font-size:.72rem;line-height:1.55; }
+      .eyebrow { color:var(--teal);font-size:.68rem;font-weight:800;letter-spacing:.18em;text-transform:uppercase;margin-bottom:.55rem; }
+      .topline { display:flex;align-items:center;justify-content:space-between;margin-bottom:.4rem; }
+      .live-chip { display:inline-flex;align-items:center;gap:7px;padding:.42rem .72rem;border:1px solid #cce9e4;background:#eaf7f4;border-radius:999px;color:#08786f;font-size:.7rem;font-weight:800;letter-spacing:.04em; }
+      .live-dot { width:7px;height:7px;border-radius:50%;background:#12a58f;box-shadow:0 0 0 3px #12a58f22; }
+      .hero-panel { position:relative;overflow:hidden;background:linear-gradient(112deg,#10243b 0%,#183c50 65%,#12616a 120%);border-radius:22px;padding:1.65rem 1.8rem;margin:1.2rem 0 1.5rem;box-shadow:0 16px 36px #14283d18; }
+      .hero-panel:after { content:'';position:absolute;width:280px;height:280px;border:1px solid #ffffff16;border-radius:50%;right:-65px;top:-145px;box-shadow:0 0 0 35px #ffffff08,0 0 0 72px #ffffff05; }
+      .hero-title { position:relative;z-index:1;color:#fff;font-family:Manrope;font-size:1.35rem;font-weight:800;letter-spacing:-.025em; }
+      .hero-copy { position:relative;z-index:1;color:#c3d3df;font-size:.9rem;max-width:760px;line-height:1.65;margin-top:.45rem; }
+      .hero-meta { position:relative;z-index:1;color:#83d6d0;font-size:.67rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;margin-top:1.1rem; }
+      .section-kicker { color:var(--teal);font-size:.66rem;text-transform:uppercase;letter-spacing:.16em;font-weight:800;margin-bottom:.3rem; }
+      .section-intro { color:var(--muted);font-size:.88rem;margin-top:-.3rem;margin-bottom:1rem; }
+      .surface { background:#fff;border:1px solid var(--line);border-radius:17px;padding:1.15rem 1.25rem;box-shadow:0 5px 18px #15283b07;height:100%; }
+      .surface-title { color:var(--ink);font-family:Manrope;font-weight:750;font-size:.98rem;margin:.1rem 0 .35rem; }
+      .surface-copy { color:var(--muted);font-size:.82rem;line-height:1.55; }
+      .workflow-index { display:inline-flex;align-items:center;justify-content:center;width:29px;height:29px;border-radius:10px;background:#e8f5f3;color:#087e80;font-weight:800;font-size:.76rem;margin-bottom:.7rem; }
+      .feature-icon { display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:11px;background:#edf5f7;color:#147d88;font-size:1rem;margin-bottom:.6rem; }
+      div[data-testid="stMetric"] { background:#fff;border:1px solid var(--line);padding:1.05rem 1.1rem;border-radius:16px;box-shadow:0 5px 18px #15283b06; }
+      div[data-testid="stMetricLabel"] { color:var(--muted);font-size:.76rem;font-weight:600; }
+      div[data-testid="stMetricValue"] { color:var(--ink);font-family:Manrope;font-size:1.75rem;font-weight:800; }
+      div[data-testid="stMetricDelta"] { font-size:.7rem; }
+      div[data-baseweb="tab-list"] { gap:.45rem;border-bottom:1px solid #dfe6ed;background:transparent; }
+      button[data-baseweb="tab"] { padding:.72rem 1.05rem;border-radius:11px 11px 0 0;font-size:.84rem;font-weight:700; }
+      button[data-baseweb="tab"][aria-selected="true"] { color:#087e87; }
+      .stButton > button[kind="primary"] { background:linear-gradient(110deg,#087e8b,#13a39a);border:0;border-radius:11px;color:#fff;font-weight:750;padding:.66rem 1.05rem;box-shadow:0 7px 15px #087e8b26; }
+      .stButton > button[kind="primary"]:hover { background:linear-gradient(110deg,#066d78,#0c8e87);border:0; }
+      .stButton > button { border-radius:10px;font-weight:650; }
+      [data-testid="stFileUploader"] { border:1px dashed #a9bac8;border-radius:16px;background:#fbfcfe;padding:.55rem; }
+      [data-testid="stExpander"] { border:1px solid var(--line);border-radius:13px;background:#fff; }
+      [data-testid="stAlert"] { border-radius:12px; }
+      [data-testid="stCode"] { border-radius:10px; }
+      hr { border-color:var(--line);margin:1.4rem 0; }
       footer { visibility:hidden; }
+      @media (max-width: 800px) {
+        .block-container { padding:1.2rem 1rem 2rem; }
+        h1 { font-size:2rem !important; }
+        .hero-panel { padding:1.2rem; }
+      }
     </style>
     """,
     unsafe_allow_html=True,
@@ -57,93 +84,99 @@ st.markdown(
 
 with st.sidebar:
     st.markdown(
-        '<div style="display:flex;align-items:center;gap:12px;margin:.4rem 0 1.7rem 0;">'
-        '<div class="brand-mark">◈</div><div><div style="font-family:Manrope;font-weight:800;font-size:1.05rem;">M2AI</div>'
-        '<div style="font-size:.72rem;color:#b8c8d8;">DOCUMENT INTELLIGENCE</div></div></div>',
+        '<div class="brand-lockup"><div class="brand-symbol">◈</div>'
+        '<div><div class="brand-name">M2AI</div><div class="brand-caption">DOCUMENT INTELLIGENCE</div></div></div>',
         unsafe_allow_html=True,
     )
-    st.markdown("**WORKSPACE**")
-    st.caption("Technical knowledge assistant")
+    st.markdown('<div class="side-label">Workspace</div>', unsafe_allow_html=True)
+    st.caption("Technical knowledge environment")
     st.divider()
-    st.markdown("**CURRENT CAPABILITIES**")
-    st.markdown("✓ PDF and DOCX ingestion")
-    st.markdown("✓ Text and table extraction")
-    st.markdown("✓ Image and diagram candidates")
-    st.markdown("✓ LangChain + FAISS indexing")
+    st.markdown('<div class="side-label">Available modules</div>', unsafe_allow_html=True)
+    st.markdown("◫  Document ingestion")
+    st.markdown("▤  Table extraction")
+    st.markdown("◈  Diagram inspection")
+    st.markdown("⌘  LangChain indexing")
     st.divider()
-    st.caption("MVP · Development environment")
-
-st.markdown('<div class="eyebrow">M2AI · KNOWLEDGE WORKSPACE</div>', unsafe_allow_html=True)
-header_left, header_right = st.columns([4, 1])
-with header_left:
-    st.title("Document RAG")
-    st.markdown(
-        '<div class="hero-sub">Turn technical manuals and documents into searchable, '
-        'source-grounded knowledge.</div>',
-        unsafe_allow_html=True,
-    )
-with header_right:
-    st.markdown('<div style="text-align:right;padding-top:1.2rem;"><span class="status-pill">● MVP BUILD</span></div>', unsafe_allow_html=True)
+    st.markdown('<div class="side-label">Environment</div>', unsafe_allow_html=True)
+    st.markdown('<div class="side-foot">MVP DEVELOPMENT<br/>Cloud workspace · Streamlit</div>', unsafe_allow_html=True)
 
 st.markdown(
-    '<div class="hero"><div style="font-family:Manrope;font-size:1.08rem;font-weight:700;color:#17263c;">Your technical knowledge, organised.</div>'
-    '<div style="color:#68788d;margin-top:.35rem;line-height:1.55;">Upload PDF or DOCX manuals, inspect extracted content, and prepare it for semantic retrieval. '
-    'The current build focuses on reliable document ingestion and indexing.</div></div>',
+    '<div class="topline"><div class="eyebrow">M2AI &nbsp; / &nbsp; KNOWLEDGE WORKSPACE</div>'
+    '<div class="live-chip"><span class="live-dot"></span> DEVELOPMENT BUILD</div></div>',
+    unsafe_allow_html=True,
+)
+st.title("Document Intelligence")
+st.markdown(
+    '<div style="color:#718096;font-size:.98rem;max-width:790px;margin-top:-.35rem;">'
+    'A focused workspace for transforming technical documentation into structured, searchable knowledge.</div>',
+    unsafe_allow_html=True,
+)
+st.markdown(
+    '<div class="hero-panel"><div class="hero-title">Make every technical document usable knowledge.</div>'
+    '<div class="hero-copy">Ingest engineering manuals, inspect extracted text, tables and diagrams, '
+    'then prepare high-quality content for semantic retrieval and grounded question answering.</div>'
+    '<div class="hero-meta">PDF &nbsp;·&nbsp; DOCX &nbsp;·&nbsp; LANGCHAIN &nbsp;·&nbsp; FAISS</div></div>',
     unsafe_allow_html=True,
 )
 
-dashboard_tab, documents_tab, settings_tab = st.tabs(
-    ["⌂  Overview", "▤  Document workspace", "⚙  Configuration"]
+overview_tab, documents_tab, settings_tab = st.tabs(
+    ["◫  Overview", "▤  Document workspace", "⚙  Settings"]
 )
 
-with dashboard_tab:
-    st.markdown('<div class="section-kicker">WORKSPACE OVERVIEW</div>', unsafe_allow_html=True)
-    st.subheader("Build your knowledge base")
-    metric1, metric2, metric3 = st.columns(3)
-    metric1.metric("Documents in session", "—", help="Persistent document tracking is not implemented yet.")
-    metric2.metric("Indexed chunks", str(st.session_state.get("rag_indexed_chunk_count", 0)))
-    metric3.metric("Questions answered", "—", help="Question answering will be added in a later milestone.")
-    st.markdown("### Workflow")
-    c1, c2, c3 = st.columns(3)
-    with c1:
-        st.markdown('<div class="info-card"><div class="step-number">01</div><h4>Upload documents</h4><p>Add PDF and DOCX technical manuals to the workspace.</p></div>', unsafe_allow_html=True)
-    with c2:
-        st.markdown('<div class="info-card"><div class="step-number">02</div><h4>Inspect extraction</h4><p>Review text, structured tables, images and diagram candidates.</p></div>', unsafe_allow_html=True)
-    with c3:
-        st.markdown('<div class="info-card"><div class="step-number">03</div><h4>Build an index</h4><p>Prepare LangChain documents, embeddings and a FAISS index.</p></div>', unsafe_allow_html=True)
-    st.markdown("### Platform status")
-    status1, status2 = st.columns(2)
-    with status1:
-        st.markdown('<div class="info-card"><h4>Document processing</h4><p>PDF and DOCX extraction is available. Tables are retained as separate knowledge units.</p></div>', unsafe_allow_html=True)
-    with status2:
-        st.markdown('<div class="info-card"><h4>Search infrastructure</h4><p>LangChain chunking and FAISS indexing are implemented. Index persistence and RAG chat are upcoming.</p></div>', unsafe_allow_html=True)
+with overview_tab:
+    st.markdown('<div class="section-kicker">WORKSPACE SUMMARY</div>', unsafe_allow_html=True)
+    st.subheader("Knowledge base at a glance")
+    st.markdown('<div class="section-intro">Your current document processing and indexing environment.</div>', unsafe_allow_html=True)
+    m1, m2, m3 = st.columns(3)
+    m1.metric("Documents in session", "—", help="Persistent document tracking is planned for a later milestone.")
+    m2.metric("Indexed chunks", str(st.session_state.get("rag_indexed_chunk_count", 0)))
+    m3.metric("Questions answered", "—", help="RAG question answering is not yet connected.")
+    st.markdown("### Processing workflow")
+    w1, w2, w3 = st.columns(3)
+    with w1:
+        st.markdown('<div class="surface"><div class="workflow-index">01</div><div class="surface-title">Ingest documents</div><div class="surface-copy">Upload PDF and DOCX technical manuals into the current session.</div></div>', unsafe_allow_html=True)
+    with w2:
+        st.markdown('<div class="surface"><div class="workflow-index">02</div><div class="surface-title">Inspect content</div><div class="surface-copy">Review extracted text, structured tables, embedded images and vector candidates.</div></div>', unsafe_allow_html=True)
+    with w3:
+        st.markdown('<div class="surface"><div class="workflow-index">03</div><div class="surface-title">Prepare retrieval</div><div class="surface-copy">Create LangChain documents, embeddings and a FAISS vector index.</div></div>', unsafe_allow_html=True)
+    st.markdown("### Platform capabilities")
+    p1, p2 = st.columns(2)
+    with p1:
+        st.markdown('<div class="surface"><div class="feature-icon">▤</div><div class="surface-title">Document intelligence</div><div class="surface-copy">PDF/DOCX extraction with table preservation and image/diagram candidate review.</div></div>', unsafe_allow_html=True)
+    with p2:
+        st.markdown('<div class="surface"><div class="feature-icon">⌘</div><div class="surface-title">Semantic search foundation</div><div class="surface-copy">LangChain chunking, OpenAI embeddings and FAISS indexing are implemented. Persistent indexing and RAG chat are upcoming.</div></div>', unsafe_allow_html=True)
 
 with documents_tab:
     render_upload_section()
 
 with settings_tab:
-    st.markdown('<div class="section-kicker">APPLICATION SETTINGS</div>', unsafe_allow_html=True)
-    st.subheader("Model and retrieval configuration")
+    st.markdown('<div class="section-kicker">SYSTEM CONFIGURATION</div>', unsafe_allow_html=True)
+    st.subheader("Models and retrieval")
+    st.markdown('<div class="section-intro">Current application parameters. Secret values are never displayed.</div>', unsafe_allow_html=True)
     left, right = st.columns(2)
     with left:
-        st.markdown('<div class="info-card"><h4>Embedding model</h4><p>OpenAI text embedding model used to represent document content.</p></div>', unsafe_allow_html=True)
+        st.markdown('<div class="surface"><div class="surface-title">Embedding model</div><div class="surface-copy">Converts document content into vectors for semantic retrieval.</div></div>', unsafe_allow_html=True)
         st.code(settings.embedding_model, language="text")
         st.markdown("**Chunk size**")
         st.write(f"{settings.chunk_size:,} characters")
         st.markdown("**Chunk overlap**")
         st.write(f"{settings.chunk_overlap:,} characters")
     with right:
-        st.markdown('<div class="info-card"><h4>Language model</h4><p>Chat model reserved for the upcoming question-answering pipeline.</p></div>', unsafe_allow_html=True)
+        st.markdown('<div class="surface"><div class="surface-title">Chat model</div><div class="surface-copy">Reserved for the LangChain question-answering pipeline.</div></div>', unsafe_allow_html=True)
         st.code(settings.chat_model or "Not configured", language="text")
         st.markdown("**Retrieval top-k**")
         st.write(settings.retrieval_top_k)
         st.markdown("**Maximum upload size**")
         st.write(f"{settings.max_upload_size_mb} MB")
-    st.markdown("### API connectivity")
+    st.markdown("### API configuration")
     if settings.openai_api_key:
-        st.success("OpenAI API key detected in the application environment.")
+        st.success("OpenAI API credentials are configured.")
     else:
         st.warning("OpenAI API key is not configured. Add it through Streamlit Cloud → App settings → Secrets. Never commit API keys to GitHub.")
 
 st.divider()
-st.caption("M2AI Document RAG · Built for technical documentation · Development preview")
+st.markdown(
+    '<div style="display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;color:#8a98a8;font-size:.72rem;">'
+    '<span>M2AI DOCUMENT INTELLIGENCE</span><span>Technical knowledge workspace · Development preview</span></div>',
+    unsafe_allow_html=True,
+)
