@@ -15,9 +15,9 @@ st.title("📚 Document RAG MVP")
 st.caption("A document question-answering workspace for PDF and DOCX files.")
 
 st.info(
-    "Document extraction milestone: PDF and DOCX files can be validated and "
-    "their text and tables previewed. Persistent storage, chunking, indexing, "
-    "and question answering are planned next."
+    "PDF/DOCX extraction and the first LangChain + FAISS indexing workflow are available. "
+    "Index data is currently held in memory; persistent storage and question answering "
+    "will be implemented in later milestones."
 )
 
 dashboard_tab, documents_tab, settings_tab = st.tabs(
@@ -31,8 +31,7 @@ with dashboard_tab:
     col2.metric("Indexed chunks", "0")
     col3.metric("Questions asked", "0")
     st.caption(
-        "These metrics remain at zero until persistent storage and indexing "
-        "are implemented."
+        "These dashboard counters will be connected to persistent workspace records in a later milestone."
     )
 
 with documents_tab:
