@@ -158,6 +158,9 @@ if not st.session_state["authenticated_user"]:
             border-color:#28d0d0;
             box-shadow:0 0 0 2px rgba(40,208,208,.2);
           }
+          [data-testid="stForm"] [data-testid="InputInstructions"] {
+            display:none !important;
+          }
           .login-title {
             color:#fff !important;
             font-family:Manrope,sans-serif;
