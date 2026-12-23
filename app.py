@@ -131,8 +131,8 @@ if not st.session_state["authenticated_user"]:
             border:1px solid rgba(93,207,226,.9);
             border-top:5px solid #08a9c1;
             border-radius:20px;
-            padding:2.2rem 2rem 2rem;
-            min-height:440px;
+            padding:1.5rem 1.6rem 1.4rem;
+            min-height:360px;
             box-shadow:0 24px 70px rgba(0,0,0,.48);
             backdrop-filter:blur(16px);
           }
