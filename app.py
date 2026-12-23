@@ -112,7 +112,46 @@ if not st.session_state["authenticated_user"]:
             0% { background-position:87% 48%; }
             100% { background-position:96% 52%; }
           }
+          .stApp { position:relative; isolation:isolate; }
+          .stApp::before {
+            content:"";
+            position:fixed;
+            inset:0;
+            z-index:0;
+            pointer-events:none;
+            opacity:.28;
+            background-image:
+              radial-gradient(circle,rgba(93,232,238,.9) 0 1px,transparent 1.8px),
+              radial-gradient(circle,rgba(75,183,220,.75) 0 1px,transparent 1.8px),
+              radial-gradient(circle,rgba(190,241,246,.55) 0 1px,transparent 1.8px);
+            background-size:190px 170px,270px 230px,340px 290px;
+            background-position:18px 24px,95px 80px,140px 35px;
+            animation:m2ai-particles-float 34s linear infinite;
+          }
+          .stApp::after {
+            content:"";
+            position:fixed;
+            z-index:0;
+            pointer-events:none;
+            width:68vw;
+            height:82vh;
+            right:-10vw;
+            top:8vh;
+            background:radial-gradient(ellipse,rgba(29,201,207,.14) 0%,rgba(18,126,157,.07) 38%,transparent 72%);
+            filter:blur(18px);
+            animation:m2ai-logo-glow 5.5s ease-in-out infinite;
+          }
+          @keyframes m2ai-particles-float {
+            from { transform:translate3d(0,0,0); }
+            to { transform:translate3d(-34px,-26px,0); }
+          }
+          @keyframes m2ai-logo-glow {
+            0%,100% { opacity:.55; transform:scale(.96); }
+            50% { opacity:1; transform:scale(1.04); }
+          }
           .block-container {
+            position:relative;
+            z-index:1;
             width:100%;
             max-width:none;
             min-height:100vh;
@@ -194,6 +233,7 @@ if not st.session_state["authenticated_user"]:
             to { opacity:1; transform:translate(0,0); }
           }
           @media (prefers-reduced-motion:reduce) {
+            .stApp, .stApp::before, .stApp::after { animation:none; }
             [data-testid="stForm"] { animation:none; }
           }
           @media (max-width:800px) {
