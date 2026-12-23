@@ -325,7 +325,6 @@ def render_upload_section() -> None:
     st.warning(
         "Extraction and indexing are currently session-only: source files and the "
         "FAISS index are held in memory and are not persisted to durable storage. "
-        "held in memory. They are not saved to durable storage or indexed in FAISS. "
         "Vector diagram candidates are detected heuristically from clusters of PDF "
         "drawing objects; review them because some tables or decorative graphics may "
         "also be captured. OCR and semantic figure classification are not included."
