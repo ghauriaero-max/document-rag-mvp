@@ -112,13 +112,14 @@ if not st.session_state["authenticated_user"]:
             max-width:none;
             min-height:100vh;
             margin:0;
-            padding:2.2rem 3rem 3rem;
+            padding:2.2rem 2.2rem 3rem 3rem;
             display:flex;
             flex-direction:column;
             align-items:flex-end;
+            justify-content:flex-start;
           }
           .block-container > div {
-            width:min(100%, 430px);
+            width:min(100%, 410px);
             margin-left:auto;
           }
           .login-kicker {
@@ -126,23 +127,29 @@ if not st.session_state["authenticated_user"]:
             letter-spacing:.18em; text-transform:uppercase;
           }
           [data-testid="stForm"] {
-            background:rgba(7,24,49,.88);
-            border:1px solid rgba(125,218,238,.35);
+            background:rgba(247,251,255,.96);
+            border:1px solid rgba(93,207,226,.9);
+            border-top:5px solid #08a9c1;
             border-radius:20px;
-            padding:1.5rem 1.55rem 1.25rem;
-            box-shadow:0 22px 65px rgba(0,0,0,.38);
-            backdrop-filter:blur(14px);
+            padding:1.55rem 1.6rem 1.35rem;
+            box-shadow:0 24px 70px rgba(0,0,0,.48);
+            backdrop-filter:blur(16px);
           }
           [data-testid="stForm"] label,
           [data-testid="stForm"] p,
           [data-testid="stForm"] [data-testid="stMarkdownContainer"] {
-            color:#f4f8fc !important;
+            color:#102944 !important;
+            font-weight:650;
           }
           [data-testid="stForm"] input {
-            background:rgba(255,255,255,.96);
+            background:#fff;
             border:1px solid #b8c9d8;
             border-radius:9px;
             color:#13243a;
+          }
+          [data-testid="stForm"] input:focus {
+            border-color:#079eaf;
+            box-shadow:0 0 0 2px rgba(7,158,175,.14);
           }
           .login-title {
             color:#fff !important;
@@ -167,7 +174,7 @@ if not st.session_state["authenticated_user"]:
             text-shadow:0 1px 5px #00152d; margin-top:1rem;
           }
           @media (max-width:800px) {
-            .block-container { width:100%; max-width:100%; margin:0; padding:1.5rem 1rem 2rem; align-items:center; }
+            .block-container { width:100%; max-width:100%; margin:0; padding:1.5rem 1rem 2rem; align-items:center; justify-content:flex-start; }
             .stApp { background-position: center center; }
           }
         </style>
