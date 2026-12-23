@@ -138,7 +138,7 @@ if not st.session_state["authenticated_user"]:
           .login-title { text-align:center; }
           .login-subtitle { text-align:center; }
           [data-testid="stForm"] {
-            animation:m2ai-panel-slide-in 1800ms cubic-bezier(.2,.75,.25,1) both;
+            animation:m2ai-panel-slide-in 1200ms cubic-bezier(.2,.75,.25,1) both;
             background:linear-gradient(145deg,rgba(8,25,47,.94),rgba(10,48,66,.91));
             border:1px solid rgba(83,211,220,.58);
             border-top:4px solid #21c6c8;
