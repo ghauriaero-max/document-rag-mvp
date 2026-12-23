@@ -249,13 +249,13 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-overview_tab, documents_tab, settings_tab = st.tabs(
-    ["◫  Overview", "▤  Document workspace", "⚙  Settings"]
+about_tab, documents_tab, settings_tab = st.tabs(
+    ["ℹ️  About", "📁  Document workspace", "⚙️  Settings"]
 )
 
-with overview_tab:
-    st.markdown('<div class="section-kicker">WORKSPACE SUMMARY</div>', unsafe_allow_html=True)
-    st.subheader("Knowledge base at a glance")
+with about_tab:
+    st.markdown('<div class="section-kicker">ABOUT M2AI</div>', unsafe_allow_html=True)
+    st.subheader("About the workspace")
     st.markdown('<div class="section-intro">Your current document processing and indexing environment.</div>', unsafe_allow_html=True)
     m1, m2, m3 = st.columns(3)
     m1.metric("Documents in session", "—", help="Persistent document tracking is planned for a later milestone.")
