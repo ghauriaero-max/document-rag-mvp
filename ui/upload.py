@@ -6,6 +6,7 @@ import fitz
 from config import settings
 from services.extraction import extract_document
 from services.image_extraction import extract_document_images
+from services.indexing import build_langchain_documents, create_faiss_vector_store
 from utils.validators import validate_document
 
 
@@ -262,8 +263,61 @@ def render_upload_section() -> None:
                         images,
                     )
 
+    st.divider()
+    st.subheader("LangChain vector indexing")
+    st.caption(
+        "Build an in-memory FAISS index from the extracted text and tables. "
+        "Text is chunked with LangChain; each table is kept as one knowledge unit."
+    )
+
+    if not settings.openai_api_key:
+        st.warning(
+            "OpenAI API key is not configured. Add OPENAI_API_KEY in "
+            "Streamlit app Settings → Secrets, then restart/redeploy the app."
+        )
+    else:
+        if st.button("Build Vector Index", type="primary"):
+            all_units = []
+            for uploaded_file in uploaded_files:
+                file_bytes = uploaded_file.getvalue()
+                validation = validate_document(
+                    filename=uploaded_file.name,
+                    content=file_bytes,
+                    max_size_mb=settings.max_upload_size_mb,
+                )
+                if validation.valid:
+                    try:
+                        all_units.extend(
+                            extract_document(uploaded_file.name, file_bytes)
+                        )
+                    except Exception as exc:
+                        st.error(f"Could not extract {uploaded_file.name}: {exc}")
+
+            if all_units:
+                try:
+                    with st.spinner("Preparing LangChain documents and creating FAISS embeddings..."):
+                        langchain_docs = build_langchain_documents(all_units)
+                        vector_store = create_faiss_vector_store(all_units)
+                    st.session_state["rag_vector_store"] = vector_store
+                    st.session_state["rag_indexed_document_count"] = len(uploaded_files)
+                    st.session_state["rag_indexed_unit_count"] = len(all_units)
+                    st.session_state["rag_indexed_chunk_count"] = len(langchain_docs)
+                    st.success(
+                        f"FAISS index created: {len(langchain_docs)} LangChain documents "
+                        f"from {len(all_units)} extracted text/table units."
+                    )
+                except Exception as exc:
+                    st.error(f"Indexing failed: {exc}")
+
+        if "rag_vector_store" in st.session_state:
+            st.success(
+                f"An in-memory FAISS index is available with "
+                f"{st.session_state.get('rag_indexed_chunk_count', 0)} chunks."
+            )
+
     st.warning(
-        "Extraction preview only: source files and extracted units are currently "
+        "Extraction and indexing are currently session-only: source files and the "
+        "FAISS index are held in memory and are not persisted to durable storage. "
         "held in memory. They are not saved to durable storage or indexed in FAISS. "
         "Vector diagram candidates are detected heuristically from clusters of PDF "
         "drawing objects; review them because some tables or decorative graphics may "
