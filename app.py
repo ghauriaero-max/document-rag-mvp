@@ -108,12 +108,18 @@ if not st.session_state["authenticated_user"]:
             min-height:100vh;
           }
           .block-container {
-            max-width:520px;
+            width:100%;
+            max-width:none;
             min-height:100vh;
+            margin:0;
+            padding:2.2rem 3rem 3rem;
+            display:flex;
+            flex-direction:column;
+            align-items:flex-end;
+          }
+          .block-container > div {
+            width:min(100%, 430px);
             margin-left:auto;
-            margin-right:5vw;
-            padding-top:clamp(5rem,18vh,12rem);
-            padding-bottom:3rem;
           }
           .login-kicker {
             color:#77e6ed; font-size:.68rem; font-weight:800;
@@ -161,7 +167,7 @@ if not st.session_state["authenticated_user"]:
             text-shadow:0 1px 5px #00152d; margin-top:1rem;
           }
           @media (max-width:800px) {
-            .block-container { max-width:100%; margin:0 auto; padding:4rem 1rem 2rem; }
+            .block-container { width:100%; max-width:100%; margin:0; padding:1.5rem 1rem 2rem; align-items:center; }
             .stApp { background-position: center center; }
           }
         </style>
