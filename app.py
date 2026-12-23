@@ -129,6 +129,7 @@ if not st.session_state["authenticated_user"]:
             letter-spacing:.18em; text-transform:uppercase; text-align:center;
             margin-bottom:.45rem;
           }
+          .login-kicker-bottom { margin-top:.8rem; margin-bottom:0; color:#d0e0ed; }
           .login-title { text-align:center; }
           .login-subtitle { text-align:center; }
           [data-testid="stForm"] {
@@ -187,13 +188,13 @@ if not st.session_state["authenticated_user"]:
         """,
         unsafe_allow_html=True,
     )
-    st.markdown('<div class="login-kicker">M2AI · SECURE WORKSPACE</div>', unsafe_allow_html=True)
     st.markdown('<div class="login-title">Welcome back</div>', unsafe_allow_html=True)
     st.markdown('<div class="login-subtitle">Sign in to access Document Intelligence.</div>', unsafe_allow_html=True)
     with st.form("m2ai_login_form", clear_on_submit=False):
         username = st.text_input("Username", placeholder="Enter your username", autocomplete="username")
         password = st.text_input("Password", type="password", placeholder="Enter your password", autocomplete="current-password")
         submitted = st.form_submit_button("Sign in", type="primary", use_container_width=True)
+    st.markdown('<div class="login-kicker login-kicker-bottom">M2AI · SECURE WORKSPACE</div>', unsafe_allow_html=True)
     if submitted:
         if authenticate(username, password):
             st.session_state["authenticated_user"] = username.strip().lower()
