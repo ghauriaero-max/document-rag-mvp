@@ -194,7 +194,7 @@ if not st.session_state["authenticated_user"]:
         username = st.text_input("Username", placeholder="Enter your username", autocomplete="username")
         password = st.text_input("Password", type="password", placeholder="Enter your password", autocomplete="current-password")
         submitted = st.form_submit_button("Sign in", type="primary", use_container_width=True)
-    st.markdown('<div class="login-kicker login-kicker-bottom">M2AI · SECURE WORKSPACE</div>', unsafe_allow_html=True)
+        st.markdown('<div class="login-kicker login-kicker-bottom">M2AI · SECURE WORKSPACE</div>', unsafe_allow_html=True)
     if submitted:
         if authenticate(username, password):
             st.session_state["authenticated_user"] = username.strip().lower()
