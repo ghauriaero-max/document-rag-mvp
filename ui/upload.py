@@ -256,16 +256,23 @@ def render_upload_section() -> None:
                 st.error(f"{uploaded_image.name}: {exc}")
 
     if image_assets:
-        st.markdown(f"**Image asset collection · {len(image_assets)} unique image(s)**")
-        preview_columns = st.columns(min(3, len(image_assets)))
-        for index, asset in enumerate(image_assets.values()):
-            with preview_columns[index % len(preview_columns)]:
-                st.image(
-                    asset.content,
-                    caption=f"{asset.metadata['source']} · {asset.metadata['width']} × {asset.metadata['height']} px",
-                    use_container_width=True,
-                )
-                st.caption(f"SHA-256: {asset.metadata['sha256'][:16]}")
+        st.caption(f"Image asset collection · {len(image_assets)} unique image(s) stored.")
+        with st.expander("View stored image assets", expanded=False):
+            preview_columns = st.columns(min(3, len(image_assets)))
+            for index, asset in enumerate(image_assets.values()):
+                with preview_columns[index % len(preview_columns)]:
+                    st.image(
+                        asset.content,
+                        caption=(
+                            f"{asset.metadata.get('source', 'Image asset')} · "
+                            f"{asset.metadata.get('width', '?')} × "
+                            f"{asset.metadata.get('height', '?')} px"
+                        ),
+                        use_container_width=True,
+                    )
+                    digest = asset.metadata.get("sha256", asset.metadata.get("asset_id", ""))
+                    if digest:
+                        st.caption(f"SHA-256: {digest[:16]}")
 
     if not uploaded_files:
         if not uploaded_images and not image_assets:
