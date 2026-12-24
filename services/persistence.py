@@ -1,0 +1,111 @@
+"""Durable SQL storage for extracted text, tables, and original image assets.
+
+Configure DATABASE_URL with a managed PostgreSQL connection string. No local-disk
+fallback is used because Streamlit Cloud filesystems are ephemeral.
+"""
+from __future__ import annotations
+
+import json
+from typing import Any
+
+from sqlalchemy import LargeBinary, String, Text, create_engine, select
+from sqlalchemy.dialects.postgresql import insert as pg_insert
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
+
+from config import settings
+
+
+class Base(DeclarativeBase):
+    pass
+
+
+class StoredAsset(Base):
+    __tablename__ = "m2ai_assets"
+
+    asset_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    collection: Mapped[str] = mapped_column(String(16), primary_key=True)
+    metadata_json: Mapped[str] = mapped_column(Text, nullable=False)
+    text_content: Mapped[str | None] = mapped_column(Text, nullable=True)
+    binary_content: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
+    image_format: Mapped[str | None] = mapped_column(String(16), nullable=True)
+
+
+_engine = None
+_session_factory = None
+
+
+def storage_configured() -> bool:
+    return bool(settings.database_url)
+
+
+def _sessions():
+    global _engine, _session_factory
+    if not settings.database_url:
+        raise RuntimeError(
+            "Persistent storage is not configured. Add DATABASE_URL for a managed PostgreSQL database."
+        )
+    if _session_factory is None:
+        _engine = create_engine(settings.database_url, pool_pre_ping=True, pool_recycle=1800)
+        _session_factory = sessionmaker(bind=_engine, expire_on_commit=False)
+        Base.metadata.create_all(_engine)
+    return _session_factory
+
+
+def save_asset(
+    collection: str,
+    asset_id: str,
+    metadata: dict[str, Any],
+    *,
+    text_content: str | None = None,
+    binary_content: bytes | None = None,
+    image_format: str | None = None,
+) -> None:
+    """Insert or update one asset record; safe to retry for the same asset ID."""
+    if collection not in {"text", "tables", "images"}:
+        raise ValueError("Unknown asset collection.")
+    factory = _sessions()
+    record = StoredAsset(
+        asset_id=asset_id,
+        collection=collection,
+        metadata_json=json.dumps(metadata, ensure_ascii=False, default=str),
+        text_content=text_content,
+        binary_content=binary_content,
+        image_format=image_format,
+    )
+    with factory() as session:
+        session.merge(record)
+        session.commit()
+
+
+def save_registry_item(collection: str, item: dict[str, Any]) -> None:
+    """Persist one item from the independent in-memory asset registry."""
+    save_asset(
+        collection,
+        item["asset_id"],
+        item.get("metadata", {}),
+        text_content=item.get("content") if collection in {"text", "tables"} else None,
+        binary_content=item.get("content") if collection == "images" else None,
+        image_format=item.get("image_format"),
+    )
+
+
+def count_assets() -> dict[str, int]:
+    """Return durable record counts for the three collections."""
+    factory = _sessions()
+    from sqlalchemy import func
+    with factory() as session:
+        rows = session.query(StoredAsset.collection, func.count()).group_by(StoredAsset.collection).all()
+    counts = {"text": 0, "tables": 0, "images": 0}
+    counts.update({name: int(count) for name, count in rows})
+    return counts
+
+
+def storage_health() -> tuple[bool, str]:
+    """Check database connectivity and ensure the asset table exists."""
+    try:
+        factory = _sessions()
+        with factory() as session:
+            session.execute(select(StoredAsset.asset_id).limit(1))
+        return True, "Connected to persistent PostgreSQL storage."
+    except Exception as exc:
+        return False, f"Persistent storage unavailable: {exc}"
