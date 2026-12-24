@@ -72,9 +72,9 @@ st.markdown(
         box-shadow:0 7px 22px rgba(19,42,63,.07),inset 0 1px 0 rgba(255,255,255,.9);
       }
       button[data-baseweb="tab"] {
-        position:relative;min-height:43px;padding:.68rem 1.12rem;border:1px solid transparent;
-        border-radius:10px;background:transparent;color:#607286;font-size:.83rem;
-        font-weight:750;letter-spacing:.005em;
+        position:relative;min-height:49px;padding:.76rem 1.28rem;border:1px solid transparent;
+        border-radius:10px;background:transparent;color:#607286;font-size:.96rem;
+        font-weight:850;letter-spacing:.005em;
         transition:background .2s ease,color .2s ease,box-shadow .2s ease,border-color .2s ease;
       }
       button[data-baseweb="tab"]:hover { color:#123b50;background:#eaf1f5; }
@@ -89,7 +89,7 @@ st.markdown(
       button[data-baseweb="tab"]:focus-visible { outline:3px solid rgba(22,166,160,.38);outline-offset:2px; }
       @media (max-width:800px) {
         div[data-baseweb="tab-list"] { width:100%;overflow-x:auto;border-radius:12px;gap:.2rem; }
-        button[data-baseweb="tab"] { flex:0 0 auto;padding:.62rem .78rem;font-size:.76rem; }
+        button[data-baseweb="tab"] { flex:0 0 auto;padding:.68rem .88rem;font-size:.86rem; }
       }
       .stButton > button[kind="primary"] { background:linear-gradient(110deg,#087e8b,#13a39a);border:0;border-radius:11px;color:#fff;font-weight:750;padding:.66rem 1.05rem;box-shadow:0 7px 15px #087e8b26; }
       .stButton > button[kind="primary"]:hover { background:linear-gradient(110deg,#066d78,#0c8e87);border:0; }
@@ -356,7 +356,7 @@ st.markdown(
 )
 
 about_tab, documents_tab, settings_tab = st.tabs(
-    ["ℹ️  About", "📁  Document workspace", "⚙️  Settings"]
+    ["◉  About", "▤  Document workspace", "⚙  Settings"]
 )
 
 with about_tab:
