@@ -276,8 +276,8 @@ def render_upload_section() -> None:
             col5.metric("Total text/table units", len(units))
             st.caption(
                 ("Persistent PostgreSQL registry · " if storage_configured() else "Session-only asset registry · ")
-                f"{asset_counts['text']} text · {asset_counts['tables']} tables · "
-                f"{asset_counts['images']} original images/diagrams"
+                + f"{asset_counts['text']} text · {asset_counts['tables']} tables · "
+                + f"{asset_counts['images']} original images/diagrams"
             )
 
             if not units and not images:
