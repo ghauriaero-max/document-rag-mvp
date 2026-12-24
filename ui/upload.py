@@ -461,7 +461,7 @@ def render_upload_section() -> None:
                         )
 
     with index_col:
-        st.markdown("### 03 · Semantic search & vector index")
+        st.markdown("### 03 · Vector Semantics")
         with st.container(border=True):
             st.markdown('<div class="section-kicker">SEMANTIC SEARCH PREPARATION</div>', unsafe_allow_html=True)
             st.subheader("Vector index")
