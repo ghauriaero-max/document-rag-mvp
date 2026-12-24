@@ -61,7 +61,7 @@ def save_asset(
     image_format: str | None = None,
 ) -> None:
     """Insert or update one asset record; safe to retry for the same asset ID."""
-    if collection not in {"text", "tables", "images"}:
+    if collection not in {"text", "tables", "images", "documents"}:
         raise ValueError("Unknown asset collection.")
     factory = _sessions()
     record = StoredAsset(
@@ -138,3 +138,45 @@ def load_registry_items() -> dict[str, dict[str, dict[str, Any]]]:
             item["image_format"] = row.image_format or "png"
         restored[row.collection][row.asset_id] = item
     return restored
+
+
+
+def save_source_document(filename: str, content: bytes) -> str:
+    """Persist the exact uploaded PDF/DOCX bytes with a stable content hash."""
+    from hashlib import sha256
+
+    asset_id = sha256(content).hexdigest()
+    suffix = filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
+    save_asset(
+        "documents",
+        asset_id,
+        {
+            "source": filename,
+            "filename": filename,
+            "file_type": suffix,
+            "size_bytes": len(content),
+            "sha256": asset_id,
+        },
+        binary_content=content,
+        image_format=suffix,
+    )
+    return asset_id
+
+
+def load_source_documents() -> dict[str, dict[str, Any]]:
+    """Load original uploaded PDF/DOCX files for listing and download."""
+    factory = _sessions()
+    with factory() as session:
+        rows = session.scalars(
+            select(StoredAsset).where(StoredAsset.collection == "documents")
+        ).all()
+
+    documents: dict[str, dict[str, Any]] = {}
+    for row in rows:
+        metadata = json.loads(row.metadata_json or "{}")
+        documents[row.asset_id] = {
+            "asset_id": row.asset_id,
+            "metadata": metadata,
+            "content": row.binary_content or b"",
+        }
+    return documents
