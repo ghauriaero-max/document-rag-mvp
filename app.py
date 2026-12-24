@@ -543,113 +543,61 @@ st.markdown(
       @media (prefers-reduced-motion:reduce) {
         .surface,.stButton > button { transition:none !important; }
       }
-      /* Reference-matched dark M2AI dashboard */
-      :root { --canvas:#061522; --ink:#eef7fb; --muted:#9db1c1; --line:#234052; --teal:#16d5c8; }
-      .stApp { background:radial-gradient(ellipse at 80% 30%,rgba(0,128,139,.18),transparent 42%),#061522 !important; color:#eef7fb; }
-      [data-testid="stHeader"] { background:rgba(5,17,29,.92) !important; }
-      .block-container { max-width:none !important; padding:1rem 1.7rem 2.5rem !important; }
-      [data-testid="stSidebar"] { background:linear-gradient(180deg,#061927 0%,#082235 75%,#073b45 130%) !important; border-right:1px solid #164252; }
-      [data-testid="stSidebar"] * { color:#eaf5fa !important; }
-      [data-testid="stSidebar"] [data-testid="stButton"] button { text-align:left;justify-content:flex-start;background:transparent;border:1px solid transparent;color:#d8e8f0;min-height:2.75rem;border-radius:9px; }
-      [data-testid="stSidebar"] [data-testid="stButton"] button:hover { background:rgba(20,188,177,.13);border-color:#167f83; }
-      h1,h2,h3,h4 { color:#f2f8fb !important; }
-      p,li { color:#c6d5df; }
-      .sidebar-brand { padding:.55rem .35rem 1.9rem; }
-      .sidebar-brand-name { font:800 2rem Manrope,sans-serif;color:#64e6df;letter-spacing:-.04em; }
-      .sidebar-brand-caption { font-size:.83rem;color:#d7e4eb; }
-      .sidebar-section-label { color:#6f9aab;font-size:.64rem;font-weight:800;letter-spacing:.16em;margin:.6rem 0 .55rem;padding-left:.3rem; }
-      .sidebar-divider { height:1px;background:#244354;margin:1rem .25rem; }
-      .sidebar-resource { padding:.55rem .35rem;color:#d5e5ec;font-size:.88rem; }
-      .vector-status { display:flex;align-items:center;gap:.8rem;margin:1.6rem .1rem 1rem;padding:.8rem;border:1px solid #23616a;border-radius:13px;background:rgba(12,89,94,.22); }
-      .vector-icon { display:grid;place-items:center;width:42px;height:42px;border-radius:11px;background:#0b3e49;color:#64e6df;font-size:1.4rem; }
-      .vector-status b { display:block;font-size:.82rem; }.vector-status small { color:#5bdcae;font-size:.7rem; }
-      .sidebar-user { color:#a9bdc9;font-size:.72rem;padding:.7rem .2rem; }
-      .reference-topnav { display:flex;align-items:center;gap:1.5rem;border-bottom:1px solid #244354;margin-bottom:1.1rem;padding:.15rem 0 .85rem; }
-      .reference-nav-title { color:#65e8df;font:800 1.25rem Manrope,sans-serif;white-space:nowrap; }
-      .reference-nav-title span { display:block;color:#a9bfcb;font:500 .65rem 'DM Sans',sans-serif;letter-spacing:.12em; }
-      div[role="radiogroup"] { background:transparent;border:0;box-shadow:none;margin:0;padding:0;gap:.55rem; }
-      div[role="radiogroup"] > label { color:#e3edf3;background:#0b1e2e;border:1px solid #19394b;border-radius:12px;padding:.72rem 1.15rem;min-height:48px; }
-      div[role="radiogroup"] > label:has(input:checked) { color:#fff;background:linear-gradient(110deg,#075c61,#087d7b);border-color:#14c8bc;box-shadow:inset 0 -3px #32e4d5; }
-      .dashboard-hero { position:relative;display:flex;align-items:center;justify-content:space-between;overflow:hidden;min-height:270px;margin:.3rem 0 1.15rem;padding:2rem 2.4rem;border-radius:18px;background:radial-gradient(ellipse at 82% 80%,rgba(9,163,162,.22),transparent 38%),linear-gradient(110deg,#071b2b 0%,#082c3e 65%,#06434a 120%);border:1px solid #164756; }
-      .dashboard-copy { position:relative;z-index:2;max-width:68%; }
-      .dashboard-kicker { color:#d5e4eb;font-size:.68rem;letter-spacing:.23em;font-weight:700;margin-bottom:.75rem; }
-      .dashboard-title { color:#fff;font:800 clamp(2rem,3.1vw,3rem) Manrope,sans-serif;letter-spacing:-.055em;line-height:1.12; }
-      .dashboard-description { color:#d0dce5;font-size:.94rem;line-height:1.65;margin-top:.75rem; }
-      .dashboard-actions { display:flex;gap:.7rem;flex-wrap:wrap;margin-top:1.35rem; }
-      .hero-action-primary,.hero-action-secondary { display:inline-block;padding:.72rem 1rem;border-radius:10px;font-size:.83rem;font-weight:800; }
-      .hero-action-primary { background:linear-gradient(110deg,#0aa99f,#087b85);border:1px solid #25d9c9;color:white; }
-      .hero-action-secondary { background:rgba(4,19,32,.45);border:1px solid #587182;color:#edf6fa; }
-      .hero-illustration { position:relative;width:34%;height:220px;min-width:230px; }
-      .glow-orbit { position:absolute;width:190px;height:190px;right:18%;top:10px;border:2px solid #0fc7c0;border-radius:50%;box-shadow:0 0 30px #0db8b455,inset 0 0 35px #0db8b422;animation:orbit-glow 4s ease-in-out infinite alternate; }
-      .doc-sheet { position:absolute;width:105px;height:145px;border-radius:10px;background:linear-gradient(145deg,#24658a,#153d60);border:1px solid #5596b5;box-shadow:0 15px 28px #0005; }
-      .doc-back { right:28%;top:56px;transform:rotate(7deg);opacity:.8; }
-      .doc-front { right:42%;top:35px;width:115px;height:165px;transform:rotate(3deg);padding:23px 12px; }
-      .doc-front i { display:block;height:5px;margin-bottom:11px;border-radius:5px;background:#75b4d1;opacity:.7; }
-      .doc-front b { display:block;height:36px;margin-top:13px;border:2px solid #75b4d1;border-radius:4px;background:repeating-linear-gradient(0deg,transparent 0 9px,#75b4d155 10px 11px); }
-      .search-tile { position:absolute;right:10%;bottom:20px;display:grid;place-items:center;width:66px;height:66px;border-radius:13px;background:#087c80;border:2px solid #21d7ca;color:#b9fffa;font-size:2.5rem;box-shadow:0 0 24px #10c8bd55; }
-      @keyframes orbit-glow { from { opacity:.65;transform:scale(.98); } to { opacity:1;transform:scale(1.04); } }
-      .dashboard-metric { display:flex;align-items:center;gap:1rem;min-height:92px;padding:1rem;border:1px solid #244454;border-radius:14px;background:linear-gradient(145deg,#0c2232,#0b1d2b);box-shadow:0 8px 22px #0002; }
-      .metric-icon { display:grid;place-items:center;flex:0 0 52px;height:52px;border-radius:12px;background:#0c3a42;color:#5ce5d9;font-size:1.8rem; }
-      .dashboard-metric small { display:block;color:#c2d2dc;font-size:.76rem; }.dashboard-metric strong { display:block;color:#fff;font:800 1.55rem Manrope,sans-serif;margin-top:.12rem; }
-      .dashboard-panel { min-height:225px;margin-top:1rem;border:1px solid #244454;border-radius:15px;background:linear-gradient(145deg,#0c2030,#0a1b29);overflow:hidden; }
-      .panel-heading { padding:1rem 1.2rem;border-bottom:1px solid #254354;color:#f0f7fa;font:800 1rem Manrope,sans-serif; }
-      .panel-heading span { float:right;color:#5ce1d6;font:700 .72rem 'DM Sans',sans-serif; }
-      .empty-documents { padding:2rem 1.2rem;color:#91a8b7;font-size:.82rem; }
-      .shortcut-grid { display:grid;grid-template-columns:repeat(4,1fr);gap:.65rem;padding:1rem; }
-      .shortcut-item { display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.55rem;min-height:112px;padding:.6rem .25rem;border:1px solid #28616a;border-radius:12px;background:linear-gradient(145deg,#10313e,#0b2230);color:#edf7fa;text-align:center;font-size:.78rem;font-weight:700; }
-      .shortcut-item b { color:#61e7dc;font-size:1.8rem; }
-      div[data-testid="stMetric"] { background:#0c2232;border-color:#244454; }
-      div[data-testid="stMetricLabel"],div[data-testid="stMetricValue"] { color:#eef7fb; }
-      .surface { background:#0c2232;border-color:#244454; }.surface-title { color:#eff7fa; }.surface-copy { color:#a9bdc9; }
-      .chat-welcome,.chat-history-panel { background:#0c2232;border-color:#244454; }.chat-welcome-title,.chat-panel-title { color:#f0f7fa; }
-      .chat-welcome-copy,.chat-history-empty { color:#a9bdc9; }.chat-prompt { background:#102b3b;border-color:#2a4b5c; }.chat-prompt b { color:#eaf6fa; }
-      .stButton > button { color:#eaf5f8;background:#102b3b;border-color:#2b4d5d; }
-      [data-testid="stFileUploader"] { background:#0c2232;border-color:#38606e; }
-      [data-testid="stExpander"],[data-testid="stAlert"] { background:#0c2232;border-color:#244454;color:#edf7fa; }
-      .stMarkdown,.stCaption { color:#c3d2dc; }
-      hr { border-color:#244454 !important; }
-      @media(max-width:850px) { .dashboard-hero { padding:1.4rem; }.hero-illustration { opacity:.38;position:absolute;right:0;width:42%; }.dashboard-copy { max-width:100%; }.shortcut-grid { grid-template-columns:repeat(2,1fr); }.reference-topnav { align-items:flex-start;flex-direction:column; } }
-      @media(prefers-reduced-motion:reduce) { .glow-orbit { animation:none; } }
     </style>
     """,
     unsafe_allow_html=True,
 )
 
 with st.sidebar:
-    st.markdown(
-        '<div class="sidebar-brand"><div class="sidebar-brand-name">M2AI</div>'
-        '<div class="sidebar-brand-caption">Document Intelligence</div></div>',
-        unsafe_allow_html=True,
-    )
-    st.markdown('<div class="sidebar-section-label">WORKSPACE</div>', unsafe_allow_html=True)
-    side_items = [
-        ("⌂", "Home", "ℹ️  About"),
-        ("♧", "Ingest Documents", "📁  Document workspace"),
-        ("▢", "Ask & Retrieve", "💬  Chat"),
-        ("▱", "Knowledge Base", "ℹ️  About"),
-        ("▥", "Analytics", "ℹ️  About"),
-    ]
-    for symbol, label, target in side_items:
-        if st.button(f"{symbol}   {label}", key=f"side_{label}", use_container_width=True):
-            st.session_state["workspace_menu"] = target
-            st.rerun()
-    st.markdown('<div class="sidebar-divider"></div>', unsafe_allow_html=True)
-    st.markdown('<div class="sidebar-section-label">RESOURCES</div>', unsafe_allow_html=True)
-    st.markdown('<div class="sidebar-resource">▣ &nbsp; User Manual</div><div class="sidebar-resource">ⓘ &nbsp; Help & Support</div>', unsafe_allow_html=True)
-    st.markdown(
-        '<div class="vector-status"><div class="vector-icon">▤</div><div><b>Vector Store</b><small>● &nbsp; Session workspace</small></div></div>',
-        unsafe_allow_html=True,
-    )
-    st.markdown('<div class="sidebar-user">Signed in as <b>' + st.session_state["authenticated_user"] + '</b></div>', unsafe_allow_html=True)
-    if st.button("Sign out", use_container_width=True, key="sidebar_signout"):
+    if LOGO_PATH.exists():
+        st.image(str(LOGO_PATH), use_container_width=True)
+    else:
+        st.markdown(
+            '<div class="brand-lockup"><div class="brand-symbol">◈</div>'
+            '<div><div class="brand-name">M2AI</div><div class="brand-caption">DOCUMENT INTELLIGENCE</div></div></div>',
+            unsafe_allow_html=True,
+        )
+    st.markdown('<div class="side-label">Workspace</div>', unsafe_allow_html=True)
+    st.caption("Technical knowledge environment")
+    st.divider()
+    st.markdown('<div class="side-label">Available modules</div>', unsafe_allow_html=True)
+    st.markdown("◫  Document ingestion")
+    st.markdown("▤  Table extraction")
+    st.markdown("◈  Diagram inspection")
+    st.markdown("⌘  LangChain indexing")
+    st.divider()
+    st.markdown("Signed in as **" + st.session_state["authenticated_user"] + "**")
+    if st.button("Sign out", use_container_width=True):
         st.session_state["authenticated_user"] = None
         st.rerun()
+    st.markdown('<div class="side-label">Environment</div>', unsafe_allow_html=True)
+    st.markdown('<div class="side-foot">MVP DEVELOPMENT<br/>Cloud workspace · Streamlit</div>', unsafe_allow_html=True)
+
 
 st.markdown(
-    '<div class="reference-topnav"><div class="reference-nav-title">M2AI <span>DOCUMENT INTELLIGENCE</span></div>'
-    '<div class="reference-nav-controls">',
+    '<div class="topline"><div class="eyebrow">M2AI &nbsp; / &nbsp; KNOWLEDGE WORKSPACE</div>'
+    '<div class="live-chip"><span class="live-dot"></span> DEVELOPMENT BUILD</div></div>',
     unsafe_allow_html=True,
 )
+brand_col, title_col = st.columns([1, 4], vertical_alignment="center")
+with brand_col:
+    if LOGO_PATH.exists():
+        st.image(str(LOGO_PATH), width=150)
+with title_col:
+    st.title("Document Intelligence")
+st.markdown(
+    '<div style="color:#718096;font-size:.98rem;max-width:790px;margin-top:-.35rem;">'
+    'A focused workspace for transforming technical documentation into structured, searchable knowledge.</div>',
+    unsafe_allow_html=True,
+)
+st.markdown(
+    '<div class="hero-panel"><div class="hero-title">Make every technical document usable knowledge.</div>'
+    '<div class="hero-copy">Ingest engineering manuals, inspect extracted text, tables and diagrams, '
+    'then prepare high-quality content for semantic retrieval and grounded question answering.</div>'
+    '<div class="hero-meta">PDF &nbsp;·&nbsp; DOCX &nbsp;·&nbsp; LANGCHAIN &nbsp;·&nbsp; FAISS</div></div>',
+    unsafe_allow_html=True,
+)
+
 active_menu = st.radio(
     "Workspace navigation",
     ["ℹ️  About", "📁  Document workspace", "💬  Chat", "⚙️  Settings"],
@@ -657,44 +605,29 @@ active_menu = st.radio(
     label_visibility="collapsed",
     key="workspace_menu",
 )
-st.markdown('</div></div>', unsafe_allow_html=True)
 
 if active_menu == "ℹ️  About":
-    st.markdown(
-        '<div class="dashboard-hero"><div class="dashboard-copy"><div class="dashboard-kicker">M2AI DOCUMENT INTELLIGENCE</div>'
-        '<div class="dashboard-title">Welcome to M2AI</div>'
-        '<div class="dashboard-description">A Retrieval-Augmented Generation platform for technical documents.<br/>'
-        'Ingest, search and get precise answers from your manuals, reports and knowledge corpus.</div>'
-        '<div class="dashboard-actions"><span class="hero-action-primary">◯ &nbsp; Ask a Question &nbsp; →</span>'
-        '<span class="hero-action-secondary">♧ &nbsp; Ingest Documents</span></div></div>'
-        '<div class="hero-illustration"><div class="glow-orbit"></div><div class="doc-sheet doc-back"></div>'
-        '<div class="doc-sheet doc-front"><i></i><i></i><i></i><b></b></div><div class="search-tile">⌕</div></div></div>',
-        unsafe_allow_html=True,
-    )
-    docs_count = len(st.session_state.get("uploaded_files", []))
-    chunks_count = st.session_state.get("rag_indexed_chunk_count", 0)
-    tables_count = st.session_state.get("rag_table_count", 0)
-    images_count = st.session_state.get("rag_image_count", 0)
-    k1, k2, k3, k4 = st.columns(4)
-    for col, icon, label, value in [
-        (k1, "▱", "Documents in session", str(docs_count)),
-        (k2, "▤", "Text chunks", f"{chunks_count:,}"),
-        (k3, "▦", "Tables extracted", str(tables_count)),
-        (k4, "▧", "Images extracted", str(images_count)),
-    ]:
-        with col:
-            st.markdown(f'<div class="dashboard-metric"><div class="metric-icon">{icon}</div><div><small>{label}</small><strong>{value}</strong></div></div>', unsafe_allow_html=True)
-    lower_left, lower_right = st.columns([1.15, 1], gap="large")
-    with lower_left:
-        st.markdown('<div class="dashboard-panel"><div class="panel-heading">◷ &nbsp; Recent Documents <span>Session activity</span></div>'
-                    '<div class="empty-documents">Your uploaded documents will appear here after ingestion.</div></div>', unsafe_allow_html=True)
-    with lower_right:
-        st.markdown('<div class="dashboard-panel"><div class="panel-heading">▱ &nbsp; Workflow Shortcuts</div>'
-                    '<div class="shortcut-grid"><div class="shortcut-item"><b>♧</b><span>Ingest<br/>Documents</span></div>'
-                    '<div class="shortcut-item"><b>◯</b><span>Ask<br/>Questions</span></div>'
-                    '<div class="shortcut-item"><b>▦</b><span>Find<br/>Tables</span></div>'
-                    '<div class="shortcut-item"><b>▧</b><span>Search<br/>Images</span></div></div></div>', unsafe_allow_html=True)
-        st.caption("Shortcuts reflect planned workspace destinations; only document ingestion and the chat interface are currently available.")
+    st.markdown('<div class="section-kicker">ABOUT M2AI</div>', unsafe_allow_html=True)
+    st.subheader("About the workspace")
+    st.markdown('<div class="section-intro">Your current document processing and indexing environment.</div>', unsafe_allow_html=True)
+    m1, m2, m3 = st.columns(3)
+    m1.metric("Documents in session", "—", help="Persistent document tracking is planned for a later milestone.")
+    m2.metric("Indexed chunks", str(st.session_state.get("rag_indexed_chunk_count", 0)))
+    m3.metric("Questions answered", "—", help="RAG question answering is not yet connected.")
+    st.markdown("### Processing workflow")
+    w1, w2, w3 = st.columns(3)
+    with w1:
+        st.markdown('<div class="surface"><div class="workflow-index">01</div><div class="surface-title">Ingest documents</div><div class="surface-copy">Upload PDF and DOCX technical manuals into the current session.</div></div>', unsafe_allow_html=True)
+    with w2:
+        st.markdown('<div class="surface"><div class="workflow-index">02</div><div class="surface-title">Inspect content</div><div class="surface-copy">Review extracted text, structured tables, embedded images and vector candidates.</div></div>', unsafe_allow_html=True)
+    with w3:
+        st.markdown('<div class="surface"><div class="workflow-index">03</div><div class="surface-title">Prepare retrieval</div><div class="surface-copy">Create LangChain documents, embeddings and a FAISS vector index.</div></div>', unsafe_allow_html=True)
+    st.markdown("### Platform capabilities")
+    p1, p2 = st.columns(2)
+    with p1:
+        st.markdown('<div class="surface"><div class="feature-icon">▤</div><div class="surface-title">Document intelligence</div><div class="surface-copy">PDF/DOCX extraction with table preservation and image/diagram candidate review.</div></div>', unsafe_allow_html=True)
+    with p2:
+        st.markdown('<div class="surface"><div class="feature-icon">⌘</div><div class="surface-title">Semantic search foundation</div><div class="surface-copy">LangChain chunking, OpenAI embeddings and FAISS indexing are implemented. Persistent indexing and RAG chat are upcoming.</div></div>', unsafe_allow_html=True)
 
 elif active_menu == "📁  Document workspace":
     render_upload_section()
