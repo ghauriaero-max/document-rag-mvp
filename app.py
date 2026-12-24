@@ -77,6 +77,45 @@ st.markdown(
       div[data-testid="stMetricLabel"] { color:var(--muted);font-size:.76rem;font-weight:600; }
       div[data-testid="stMetricValue"] { color:var(--ink);font-family:Manrope;font-size:1.75rem;font-weight:800; }
       div[data-testid="stMetricDelta"] { font-size:.7rem; }
+      /* Horizontal workspace menu replacing content tabs */
+      div[role="radiogroup"] {
+        display:flex;
+        flex-direction:row;
+        flex-wrap:wrap;
+        gap:.45rem;
+        width:100%;
+        padding:.42rem;
+        margin:.2rem 0 1.45rem;
+        border:1px solid #dce5ec;
+        border-radius:14px;
+        background:linear-gradient(180deg,#fff 0%,#f5f8fa 100%);
+        box-shadow:0 7px 22px rgba(19,42,63,.06);
+      }
+      div[role="radiogroup"] > label {
+        flex:0 0 auto;
+        min-height:43px;
+        padding:.62rem 1.05rem;
+        margin:0;
+        border:1px solid transparent;
+        border-radius:9px;
+        color:#607286;
+        font-size:.86rem;
+        font-weight:750;
+        background:transparent;
+        transition:all .18s ease;
+      }
+      div[role="radiogroup"] > label:has(input:checked) {
+        color:#fff;
+        background:linear-gradient(115deg,#102a43 0%,#17465a 68%,#087f83 125%);
+        border-color:rgba(15,91,105,.45);
+        box-shadow:0 5px 13px rgba(13,48,69,.18);
+      }
+      div[role="radiogroup"] > label > div:first-child { display:none; }
+      div[role="radiogroup"] > label p { font-weight:750; }
+      @media(max-width:800px) {
+        div[role="radiogroup"] { overflow-x:auto;flex-wrap:nowrap; }
+        div[role="radiogroup"] > label { white-space:nowrap;padding:.58rem .78rem;font-size:.78rem; }
+      }
       /* Premium enterprise navigation tabs */
       div[data-baseweb="tab-list"] {
         display:flex;align-items:center;gap:.38rem;width:fit-content;max-width:100%;
@@ -559,11 +598,15 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-about_tab, documents_tab, chat_tab, settings_tab = st.tabs(
-    ["ℹ️  About", "📁  Document workspace", "💬  Chat", "⚙️  Settings"]
+active_menu = st.radio(
+    "Workspace navigation",
+    ["ℹ️  About", "📁  Document workspace", "💬  Chat", "⚙️  Settings"],
+    horizontal=True,
+    label_visibility="collapsed",
+    key="workspace_menu",
 )
 
-with about_tab:
+if active_menu == "ℹ️  About":
     st.markdown('<div class="section-kicker">ABOUT M2AI</div>', unsafe_allow_html=True)
     st.subheader("About the workspace")
     st.markdown('<div class="section-intro">Your current document processing and indexing environment.</div>', unsafe_allow_html=True)
@@ -586,10 +629,10 @@ with about_tab:
     with p2:
         st.markdown('<div class="surface"><div class="feature-icon">⌘</div><div class="surface-title">Semantic search foundation</div><div class="surface-copy">LangChain chunking, OpenAI embeddings and FAISS indexing are implemented. Persistent indexing and RAG chat are upcoming.</div></div>', unsafe_allow_html=True)
 
-with documents_tab:
+elif active_menu == "📁  Document workspace":
     render_upload_section()
 
-with chat_tab:
+elif active_menu == "💬  Chat":
     st.markdown('<div class="section-kicker">M2AI ASSISTANT</div>', unsafe_allow_html=True)
     st.subheader("Chat with your technical knowledge")
     st.markdown(
@@ -625,7 +668,7 @@ with chat_tab:
         st.info("The chat interface is ready for the next development stage. The RAG question-answering backend is not connected yet.")
         st.chat_input("Ask your technical manuals…", disabled=True)
 
-with settings_tab:
+elif active_menu == "⚙️  Settings":
     st.markdown('<div class="section-kicker">SYSTEM CONFIGURATION</div>', unsafe_allow_html=True)
     st.subheader("Models and retrieval")
     st.markdown('<div class="section-intro">Current application parameters. Secret values are never displayed.</div>', unsafe_allow_html=True)
