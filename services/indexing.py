@@ -98,3 +98,62 @@ def retrieve_similar_documents(
         query,
         k=k or settings.retrieval_top_k,
     )
+
+
+def save_faiss_index(vector_store: FAISS, index_name: str = "default") -> dict[str, Any]:
+    """Package a LangChain FAISS index and persist it in PostgreSQL."""
+    import tempfile
+    import zipfile
+    from pathlib import Path
+    from services.persistence import save_vector_index_blob
+
+    with tempfile.TemporaryDirectory() as temp_dir:
+        index_dir = Path(temp_dir) / "faiss"
+        vector_store.save_local(str(index_dir))
+        archive_path = Path(temp_dir) / "index.zip"
+        with zipfile.ZipFile(archive_path, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+            for file_path in index_dir.iterdir():
+                archive.write(file_path, arcname=file_path.name)
+        payload = archive_path.read_bytes()
+
+    metadata = {
+        "index_name": index_name,
+        "embedding_model": settings.embedding_model,
+        "format": "langchain-faiss-local-v1",
+        "size_bytes": len(payload),
+    }
+    save_vector_index_blob(index_name, payload, metadata)
+    return metadata
+
+
+def load_faiss_index(index_name: str = "default") -> FAISS | None:
+    """Restore an application-generated FAISS index from trusted PostgreSQL storage."""
+    import tempfile
+    import zipfile
+    from pathlib import Path
+    from services.persistence import load_vector_index_blob
+
+    saved = load_vector_index_blob(index_name)
+    if saved is None:
+        return None
+    metadata = saved["metadata"]
+    if metadata.get("format") != "langchain-faiss-local-v1":
+        raise ValueError("The stored vector index format is not supported.")
+    if metadata.get("embedding_model") != settings.embedding_model:
+        raise ValueError("The stored index uses a different embedding model; rebuild it.")
+    if not settings.openai_api_key:
+        raise ValueError("OPENAI_API_KEY is required to restore the FAISS embedding configuration.")
+
+    embeddings = OpenAIEmbeddings(model=settings.embedding_model, api_key=settings.openai_api_key)
+    with tempfile.TemporaryDirectory() as temp_dir:
+        archive_path = Path(temp_dir) / "index.zip"
+        archive_path.write_bytes(saved["content"])
+        index_dir = Path(temp_dir) / "faiss"
+        index_dir.mkdir()
+        with zipfile.ZipFile(archive_path, "r") as archive:
+            if set(archive.namelist()) != {"index.faiss", "index.pkl"}:
+                raise ValueError("The stored FAISS archive contains unexpected files.")
+            archive.extractall(index_dir)
+        return FAISS.load_local(
+            str(index_dir), embeddings, allow_dangerous_deserialization=True
+        )
