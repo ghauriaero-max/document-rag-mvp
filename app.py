@@ -305,6 +305,197 @@ if not st.session_state["authenticated_user"]:
         st.warning("Authentication accounts are not configured yet. Add the account settings in Streamlit Cloud → App settings → Secrets.")
     st.stop()
 
+# Authenticated workspace visual system — presentation only; application logic is unchanged.
+st.markdown(
+    """
+    <style>
+      /* Refined enterprise canvas and page rhythm */
+      .stApp {
+        background:
+          radial-gradient(ellipse at 88% 2%,rgba(18,139,145,.075),transparent 31%),
+          radial-gradient(ellipse at 4% 48%,rgba(37,83,120,.045),transparent 28%),
+          #f3f6f9 !important;
+      }
+      [data-testid="stHeader"] {
+        background:rgba(243,246,249,.86) !important;
+        border-bottom:1px solid rgba(218,227,235,.75);
+        backdrop-filter:blur(14px);
+      }
+      .block-container {
+        max-width:1440px !important;
+        padding:2.35rem clamp(1.25rem,3vw,3.15rem) 3.5rem !important;
+      }
+      h1 {
+        color:#10263d !important;
+        font-size:2.65rem !important;
+        letter-spacing:-.055em !important;
+      }
+      h2,h3,h4 { color:#17334b !important; }
+      /* Sidebar becomes a restrained product navigation rail */
+      [data-testid="stSidebar"] {
+        background:linear-gradient(180deg,#0d2035 0%,#132d45 62%,#103b47 100%) !important;
+        border-right:1px solid rgba(117,165,184,.18);
+        box-shadow:8px 0 28px rgba(12,31,49,.08);
+      }
+      [data-testid="stSidebar"] [data-testid="stImage"] img {
+        border-radius:13px;
+      }
+      [data-testid="stSidebar"] .stButton > button {
+        border:1px solid rgba(173,207,220,.22);
+        background:rgba(255,255,255,.07);
+        color:#f0f7fb;
+        border-radius:10px;
+      }
+      [data-testid="stSidebar"] .stButton > button:hover {
+        border-color:rgba(91,218,214,.65);
+        background:rgba(35,157,160,.2);
+      }
+      /* Executive page identity */
+      .topline {
+        padding:.15rem 0 .85rem;
+        margin-bottom:.6rem;
+        border-bottom:1px solid #dfe7ed;
+      }
+      .eyebrow {
+        color:#0c7780 !important;
+        font-size:.69rem;
+        letter-spacing:.2em;
+      }
+      .live-chip {
+        padding:.43rem .78rem;
+        background:#e9f5f2;
+        border-color:#c9e6df;
+        color:#08766d;
+      }
+      /* Hero becomes a premium product banner */
+      .hero-panel {
+        min-height:178px;
+        display:flex;
+        flex-direction:column;
+        justify-content:center;
+        padding:2rem 2.2rem;
+        margin:1.45rem 0 1.8rem;
+        border:1px solid rgba(125,204,207,.18);
+        border-radius:23px;
+        background:
+          radial-gradient(circle at 88% 18%,rgba(55,190,183,.2),transparent 28%),
+          linear-gradient(112deg,#0c2037 0%,#15364e 58%,#0c5961 120%);
+        box-shadow:0 18px 42px rgba(14,39,58,.14),inset 0 1px 0 rgba(255,255,255,.08);
+      }
+      .hero-title {
+        max-width:800px;
+        font-size:1.55rem;
+        letter-spacing:-.035em;
+      }
+      .hero-copy { max-width:780px;color:#c7d8e3;font-size:.92rem; }
+      .hero-meta {
+        display:inline-flex;
+        align-self:flex-start;
+        padding:.42rem .68rem;
+        border:1px solid rgba(132,221,216,.22);
+        border-radius:7px;
+        background:rgba(7,24,40,.25);
+        color:#9ae5df;
+        font-size:.64rem;
+        letter-spacing:.16em;
+      }
+      /* Navigation: elevated, crisp, high-contrast segmented control */
+      div[data-baseweb="tab-list"] {
+        padding:.42rem;
+        margin:0 0 1.65rem;
+        border:1px solid #d8e2e9;
+        border-radius:14px;
+        background:rgba(255,255,255,.88);
+        box-shadow:0 8px 24px rgba(20,47,68,.055);
+      }
+      button[data-baseweb="tab"] {
+        min-height:47px;
+        padding:.72rem 1.25rem;
+        border-radius:9px;
+        font-size:.9rem;
+        font-weight:750;
+      }
+      button[data-baseweb="tab"][aria-selected="true"] {
+        background:linear-gradient(115deg,#102b43,#155269 75%,#087f83);
+        box-shadow:0 5px 14px rgba(13,48,69,.18);
+      }
+      /* Content surfaces, metrics and workflow cards */
+      div[data-testid="stMetric"] {
+        min-height:116px;
+        padding:1.2rem 1.25rem;
+        border:1px solid #e0e8ee;
+        border-radius:16px;
+        background:linear-gradient(145deg,#fff,#fbfcfd);
+        box-shadow:0 8px 24px rgba(22,48,68,.045);
+      }
+      div[data-testid="stMetricLabel"] { color:#64788a;font-weight:700; }
+      div[data-testid="stMetricValue"] { color:#112d45;font-size:1.9rem; }
+      .surface {
+        border:1px solid #e0e8ee;
+        border-radius:16px;
+        padding:1.3rem 1.35rem;
+        background:linear-gradient(145deg,#fff 0%,#fcfdfe 100%);
+        box-shadow:0 8px 24px rgba(22,48,68,.045);
+        transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease;
+      }
+      .surface:hover {
+        transform:translateY(-2px);
+        border-color:#c7dce1;
+        box-shadow:0 13px 30px rgba(22,48,68,.075);
+      }
+      .workflow-index,.feature-icon {
+        border:1px solid #d5ece9;
+        background:linear-gradient(145deg,#eaf7f5,#e9f1f7);
+        color:#087d82;
+      }
+      .section-kicker {
+        color:#087e83;
+        letter-spacing:.19em;
+      }
+      .section-intro { color:#718294; }
+      /* Polished controls across the workspace */
+      .stButton > button {
+        min-height:2.55rem;
+        border:1px solid #d7e1e8;
+        border-radius:10px;
+        font-weight:700;
+        transition:all .18s ease;
+      }
+      .stButton > button[kind="primary"] {
+        background:linear-gradient(110deg,#087d89,#119d96);
+        box-shadow:0 7px 17px rgba(8,126,137,.18);
+      }
+      [data-testid="stFileUploader"] {
+        border:1px dashed #9eb8c5;
+        border-radius:16px;
+        background:linear-gradient(145deg,#fbfdfe,#f5f9fb);
+      }
+      [data-testid="stExpander"],[data-testid="stAlert"] {
+        border-radius:13px;
+        border-color:#dfe7ed;
+      }
+      [data-testid="stCode"] {
+        border:1px solid #e0e8ee;
+        border-radius:11px;
+      }
+      hr { border-color:#dce5eb !important; }
+      @media (max-width:800px) {
+        .block-container { padding:1.25rem 1rem 2.25rem !important; }
+        h1 { font-size:2.1rem !important; }
+        .hero-panel { min-height:0;padding:1.4rem 1.25rem;border-radius:17px; }
+        .hero-title { font-size:1.25rem; }
+        div[data-baseweb="tab-list"] { width:100%;overflow-x:auto; }
+        button[data-baseweb="tab"] { flex:0 0 auto;padding:.65rem .85rem;font-size:.82rem; }
+        .surface:hover { transform:none; }
+      }
+      @media (prefers-reduced-motion:reduce) {
+        .surface,.stButton > button { transition:none !important; }
+      }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
 with st.sidebar:
     if LOGO_PATH.exists():
         st.image(str(LOGO_PATH), use_container_width=True)
