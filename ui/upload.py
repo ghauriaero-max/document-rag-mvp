@@ -224,8 +224,9 @@ def render_upload_section() -> None:
     # newly uploaded content is available when the index button is used.
     source_col, image_col, index_col = st.columns(3, gap="medium")
     with source_col:
+        st.markdown("### 01 · Source documents")
         with st.container(border=True):
-            st.markdown('<div class="section-kicker">01 · DOCUMENT INGESTION</div>', unsafe_allow_html=True)
+            st.markdown('<div class="section-kicker">DOCUMENT INGESTION</div>', unsafe_allow_html=True)
             st.subheader("Source documents")
             st.caption("Upload PDF or DOCX technical manuals.")
             uploaded_files = st.file_uploader(
@@ -235,8 +236,9 @@ def render_upload_section() -> None:
                 help="Original source files are saved in PostgreSQL when connected.",
             )
     with image_col:
+        st.markdown("### 02 · Standalone images")
         with st.container(border=True):
-            st.markdown('<div class="section-kicker">02 · IMAGE INGESTION</div>', unsafe_allow_html=True)
+            st.markdown('<div class="section-kicker">IMAGE INGESTION</div>', unsafe_allow_html=True)
             st.subheader("Standalone images")
             st.caption("Upload JPG or PNG diagrams as original image assets.")
             uploaded_images = st.file_uploader(
@@ -268,8 +270,9 @@ def render_upload_section() -> None:
             except ValueError as exc:
                 st.error(f"{uploaded_image.name}: {exc}")
 
+    st.markdown("### 04 · Document & image library")
     with st.container(border=True):
-        st.markdown('<div class="section-kicker">04 · ASSET LIBRARY</div>', unsafe_allow_html=True)
+        st.markdown('<div class="section-kicker">ASSET LIBRARY</div>', unsafe_allow_html=True)
         st.subheader("Document & image library")
         st.caption("Browse saved source documents and original image assets in one place.")
         saved_documents = st.session_state.get("rag_source_documents", {})
