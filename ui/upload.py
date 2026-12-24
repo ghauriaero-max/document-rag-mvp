@@ -240,7 +240,7 @@ def render_upload_section() -> None:
         with st.container(border=True):
             st.markdown('<div class="section-kicker">IMAGE INGESTION</div>', unsafe_allow_html=True)
             st.subheader("Standalone images")
-            st.caption("Upload JPG or PNG diagrams as original image assets.")
+            st.caption("Upload Original image assets.")
             uploaded_images = st.file_uploader(
                 "Upload JPG or PNG diagrams",
                 type=["jpg", "jpeg", "png"],
