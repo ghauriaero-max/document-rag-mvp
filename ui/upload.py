@@ -6,7 +6,12 @@ import fitz
 from config import settings
 from services.extraction import extract_document
 from services.asset_store import register_images, register_units, registry_counts, get_registry
-from services.persistence import storage_configured, save_registry_item, storage_health
+from services.persistence import (
+    storage_configured,
+    save_registry_item,
+    storage_health,
+    load_registry_items,
+)
 from services.image_extraction import extract_document_images, extract_standalone_image
 from services.indexing import (
     build_langchain_documents,
@@ -154,6 +159,31 @@ def render_upload_section() -> None:
         healthy, health_message = storage_health()
         if healthy:
             st.success("Persistent storage: connected")
+            if not st.session_state.get("rag_assets_restored"):
+                try:
+                    from services.image_extraction import ExtractedImage
+
+                    durable = load_registry_items()
+                    registry = get_registry(st.session_state)
+                    for collection in ("text", "tables", "images"):
+                        for asset_id, item in durable[collection].items():
+                            registry[collection].setdefault(asset_id, item)
+
+                    image_assets = st.session_state.setdefault("rag_image_assets", {})
+                    for asset_id, item in durable["images"].items():
+                        image_assets.setdefault(
+                            asset_id,
+                            ExtractedImage(
+                                content=item["content"],
+                                image_format=item["image_format"],
+                                metadata=item["metadata"],
+                            ),
+                        )
+                    st.session_state["rag_assets_restored"] = True
+                    restored_count = sum(len(items) for items in durable.values())
+                    st.caption(f"Restored {restored_count} saved asset(s) from PostgreSQL.")
+                except Exception as exc:
+                    st.error(f"Could not restore saved assets: {exc}")
         else:
             st.error(health_message)
     else:
