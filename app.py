@@ -53,6 +53,19 @@ st.markdown(
       .hero-title { position:relative;z-index:1;color:#fff;font-family:Manrope;font-size:1.35rem;font-weight:800;letter-spacing:-.025em; }
       .hero-copy { position:relative;z-index:1;color:#c3d3df;font-size:.9rem;max-width:760px;line-height:1.65;margin-top:.45rem; }
       .hero-meta { position:relative;z-index:1;color:#83d6d0;font-size:.67rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;margin-top:1.1rem; }
+      .chat-history-panel { min-height:440px;padding:1.1rem; }
+      .chat-panel-title { color:#17334b;font-family:Manrope;font-weight:800;font-size:.95rem;padding-bottom:.85rem;border-bottom:1px solid #e7ecef; }
+      .chat-new-label { margin-top:1rem;padding:.7rem .8rem;border:1px solid #d8e7e5;border-radius:9px;background:#f0f8f6;color:#087d82;font-size:.78rem;font-weight:800; }
+      .chat-history-empty { margin-top:1.2rem;color:#8998a5;font-size:.78rem;line-height:1.6; }
+      .chat-welcome { min-height:370px;padding:2.1rem 1.8rem 1.6rem;text-align:center;border:1px solid #e2e9ed;border-radius:17px;background:radial-gradient(ellipse at 50% 0%,rgba(24,159,158,.09),transparent 48%),#fffdfa;box-shadow:0 8px 24px rgba(22,48,68,.045); }
+      .chat-orb { display:flex;align-items:center;justify-content:center;width:58px;height:58px;margin:0 auto 1rem;border-radius:18px;background:linear-gradient(145deg,#e4f5f1,#e6f0f6);border:1px solid #d2e9e5;color:#087f83;font-size:1.8rem;box-shadow:0 7px 18px rgba(8,126,137,.1); }
+      .chat-welcome-title { color:#132e46;font-family:Manrope;font-size:1.45rem;font-weight:850;letter-spacing:-.04em; }
+      .chat-welcome-copy { max-width:520px;margin:.45rem auto 1.45rem;color:#718294;font-size:.85rem;line-height:1.6; }
+      .chat-prompt-grid { display:grid;grid-template-columns:1fr 1fr;gap:.7rem;text-align:left; }
+      .chat-prompt { display:flex;flex-direction:column;gap:.35rem;min-height:83px;padding:.85rem;border:1px solid #e2e9ed;border-radius:11px;background:#fff; }
+      .chat-prompt b { color:#24465a;font-size:.78rem; }
+      .chat-prompt span { color:#8493a0;font-size:.7rem;line-height:1.45; }
+      @media(max-width:800px) { .chat-history-panel { min-height:120px;margin-bottom:1rem; } .chat-welcome { min-height:0;padding:1.3rem 1rem; } .chat-prompt-grid { grid-template-columns:1fr; } }
       .section-kicker { color:var(--teal);font-size:.66rem;text-transform:uppercase;letter-spacing:.16em;font-weight:800;margin-bottom:.3rem; }
       .section-intro { color:var(--muted);font-size:.88rem;margin-top:-.3rem;margin-bottom:1rem; }
       .surface { background:#fff;border:1px solid var(--line);border-radius:17px;padding:1.15rem 1.25rem;box-shadow:0 5px 18px #15283b07;height:100%; }
@@ -546,8 +559,8 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-about_tab, documents_tab, settings_tab = st.tabs(
-    ["ℹ️  About", "📁  Document workspace", "⚙️  Settings"]
+about_tab, documents_tab, chat_tab, settings_tab = st.tabs(
+    ["ℹ️  About", "📁  Document workspace", "💬  Chat", "⚙️  Settings"]
 )
 
 with about_tab:
@@ -575,6 +588,42 @@ with about_tab:
 
 with documents_tab:
     render_upload_section()
+
+with chat_tab:
+    st.markdown('<div class="section-kicker">M2AI ASSISTANT</div>', unsafe_allow_html=True)
+    st.subheader("Chat with your technical knowledge")
+    st.markdown(
+        '<div class="section-intro">A dedicated workspace for asking questions across your manuals, '
+        'tables and technical references.</div>',
+        unsafe_allow_html=True,
+    )
+    chat_left, chat_main = st.columns([1, 2.7], gap="large")
+    with chat_left:
+        st.markdown(
+            '<div class="surface chat-history-panel">'
+            '<div class="chat-panel-title">Conversations</div>'
+            '<div class="chat-new-label">＋ &nbsp; New conversation</div>'
+            '<div class="chat-history-empty">Your recent conversations will appear here.</div>'
+            '</div>',
+            unsafe_allow_html=True,
+        )
+    with chat_main:
+        st.markdown(
+            '<div class="chat-welcome">'
+            '<div class="chat-orb">◈</div>'
+            '<div class="chat-welcome-title">How can I help you today?</div>'
+            '<div class="chat-welcome-copy">Ask a question about your technical manuals and get '
+            'clear, source-grounded answers.</div>'
+            '<div class="chat-prompt-grid">'
+            '<div class="chat-prompt"><b>⌕ &nbsp; Find information</b><span>Locate a specification or procedure in your manuals.</span></div>'
+            '<div class="chat-prompt"><b>▤ &nbsp; Understand a table</b><span>Explore extracted values and technical comparisons.</span></div>'
+            '<div class="chat-prompt"><b>▧ &nbsp; Explain a diagram</b><span>Ask about a figure or technical illustration.</span></div>'
+            '<div class="chat-prompt"><b>⌘ &nbsp; Summarize a section</b><span>Get a concise summary with document references.</span></div>'
+            '</div></div>',
+            unsafe_allow_html=True,
+        )
+        st.info("The chat interface is ready for the next development stage. The RAG question-answering backend is not connected yet.")
+        st.chat_input("Ask your technical manuals…", disabled=True)
 
 with settings_tab:
     st.markdown('<div class="section-kicker">SYSTEM CONFIGURATION</div>', unsafe_allow_html=True)
