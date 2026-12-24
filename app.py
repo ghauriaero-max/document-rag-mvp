@@ -5,7 +5,18 @@ from pathlib import Path
 
 from config import settings
 from ui.upload import render_upload_section
-from services.authentication import (\n    REMEMBER_COOKIE, authenticate, configured_users,\n    create_remember_token, remember_me_available, verify_remember_token,\n)\nimport extra_streamlit_components as stx\nfrom datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta, timezone
+
+import extra_streamlit_components as stx
+
+from services.authentication import (
+    REMEMBER_COOKIE,
+    authenticate,
+    configured_users,
+    create_remember_token,
+    remember_me_available,
+    verify_remember_token,
+)
 
 LOGO_PATH = Path(__file__).parent / "assets" / "M2AI_logo.webp"
 
