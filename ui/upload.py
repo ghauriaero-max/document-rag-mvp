@@ -515,53 +515,54 @@ def render_upload_section() -> None:
                         f"{st.session_state.get('rag_indexed_chunk_count', 0)} chunks."
                     )
     
-            if "rag_vector_store" in st.session_state:
-                st.markdown("### Test semantic retrieval")
-                st.caption(
-                    "Enter a question or technical phrase. LangChain will retrieve the "
-                    "closest matching text chunks and tables from the current FAISS index."
-                )
-                retrieval_question = st.text_input(
-                    "Search the indexed knowledge base",
-                    placeholder="e.g. What are the connector pin assignments?",
-                    key="rag_retrieval_question",
-                )
-                if st.button("Retrieve relevant passages", key="run_semantic_retrieval"):
-                    if not retrieval_question.strip():
-                        st.warning("Enter a question or search phrase first.")
-                    else:
-                        try:
-                            with st.spinner("Searching the FAISS index..."):
-                                matches = retrieve_similar_documents(
-                                    st.session_state["rag_vector_store"],
-                                    retrieval_question,
+        with st.expander("Test semantic retrieval", expanded=False):
+                if "rag_vector_store" in st.session_state:
+                    st.markdown("### Test semantic retrieval")
+                    st.caption(
+                        "Enter a question or technical phrase. LangChain will retrieve the "
+                        "closest matching text chunks and tables from the current FAISS index."
+                    )
+                    retrieval_question = st.text_input(
+                        "Search the indexed knowledge base",
+                        placeholder="e.g. What are the connector pin assignments?",
+                        key="rag_retrieval_question",
+                    )
+                    if st.button("Retrieve relevant passages", key="run_semantic_retrieval"):
+                        if not retrieval_question.strip():
+                            st.warning("Enter a question or search phrase first.")
+                        else:
+                            try:
+                                with st.spinner("Searching the FAISS index..."):
+                                    matches = retrieve_similar_documents(
+                                        st.session_state["rag_vector_store"],
+                                        retrieval_question,
+                                    )
+                                st.session_state["rag_last_retrieval"] = matches
+                                st.session_state["rag_last_retrieval_query"] = retrieval_question
+                            except Exception as exc:
+                                st.error(f"Retrieval failed: {exc}")
+        
+                    if st.session_state.get("rag_last_retrieval"):
+                        st.markdown("#### Retrieved source passages")
+                        for rank, document in enumerate(st.session_state["rag_last_retrieval"], start=1):
+                            metadata = document.metadata
+                            source = metadata.get("source", metadata.get("filename", "Uploaded document"))
+                            page = metadata.get("page")
+                            unit_type = metadata.get("unit_type", "content")
+                            heading = f"Result {rank} · {source}"
+                            if page is not None:
+                                heading += f" · Page {page}"
+                            heading += f" · {unit_type.title()}"
+                            with st.expander(heading, expanded=(rank == 1)):
+                                st.write(document.page_content)
+                                st.caption(
+                                    "Metadata: " + ", ".join(
+                                        f"{key}={value}"
+                                        for key, value in metadata.items()
+                                        if key not in {"table_data"} and value is not None
+                                    )
                                 )
-                            st.session_state["rag_last_retrieval"] = matches
-                            st.session_state["rag_last_retrieval_query"] = retrieval_question
-                        except Exception as exc:
-                            st.error(f"Retrieval failed: {exc}")
-    
-                if st.session_state.get("rag_last_retrieval"):
-                    st.markdown("#### Retrieved source passages")
-                    for rank, document in enumerate(st.session_state["rag_last_retrieval"], start=1):
-                        metadata = document.metadata
-                        source = metadata.get("source", metadata.get("filename", "Uploaded document"))
-                        page = metadata.get("page")
-                        unit_type = metadata.get("unit_type", "content")
-                        heading = f"Result {rank} · {source}"
-                        if page is not None:
-                            heading += f" · Page {page}"
-                        heading += f" · {unit_type.title()}"
-                        with st.expander(heading, expanded=(rank == 1)):
-                            st.write(document.page_content)
-                            st.caption(
-                                "Metadata: " + ", ".join(
-                                    f"{key}={value}"
-                                    for key, value in metadata.items()
-                                    if key not in {"table_data"} and value is not None
-                                )
-                            )
-    
+        
 
 
     st.info(
