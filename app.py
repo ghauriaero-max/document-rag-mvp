@@ -5,7 +5,7 @@ from pathlib import Path
 
 from config import settings
 from ui.upload import render_upload_section
-from services.authentication import authenticate, configured_users
+from services.authentication import (\n    REMEMBER_COOKIE, authenticate, configured_users,\n    create_remember_token, remember_me_available, verify_remember_token,\n)\nimport extra_streamlit_components as stx\nfrom datetime import datetime, timedelta, timezone
 
 LOGO_PATH = Path(__file__).parent / "assets" / "M2AI_logo.webp"
 
@@ -163,9 +163,19 @@ st.markdown(
 )
 
 
-# Demo authentication gate. Credentials are read only from Streamlit Secrets.
+# Authentication gate. A signed, expiring browser cookie can restore a login.
 if "authenticated_user" not in st.session_state:
     st.session_state["authenticated_user"] = None
+
+cookie_manager = stx.CookieManager(key="m2ai_auth_cookie_manager")
+browser_cookies = cookie_manager.get_all() or {}
+if not st.session_state["authenticated_user"] and REMEMBER_COOKIE in browser_cookies:
+    remembered_user = verify_remember_token(browser_cookies.get(REMEMBER_COOKIE, ""))
+    if remembered_user:
+        st.session_state["authenticated_user"] = remembered_user
+        st.rerun()
+    else:
+        cookie_manager.delete(REMEMBER_COOKIE)
 
 if not st.session_state["authenticated_user"]:
     st.markdown(
@@ -345,14 +355,28 @@ if not st.session_state["authenticated_user"]:
     with st.form("m2ai_login_form", clear_on_submit=False):
         username = st.text_input("Username", placeholder="Enter your username", autocomplete="username")
         password = st.text_input("Password", type="password", placeholder="Enter your password", autocomplete="current-password")
+        remember_me = st.checkbox("Remember me for 30 days", value=True, help="Keeps this browser signed in. Do not use on shared or public computers.")
         submitted = st.form_submit_button("Sign in", type="primary", use_container_width=True)
         st.markdown('<div class="login-kicker login-kicker-bottom">M2AI · SECURE WORKSPACE</div>', unsafe_allow_html=True)
     if submitted:
         if authenticate(username, password):
-            st.session_state["authenticated_user"] = username.strip().lower()
+            normalized_user = username.strip().lower()
+            st.session_state["authenticated_user"] = normalized_user
+            if remember_me and remember_me_available():
+                remember_token = create_remember_token(normalized_user)
+                if remember_token:
+                    cookie_manager.set(
+                        REMEMBER_COOKIE,
+                        remember_token,
+                        expires_at=datetime.now(timezone.utc) + timedelta(days=30),
+                    )
+            else:
+                cookie_manager.delete(REMEMBER_COOKIE)
             st.rerun()
         else:
             st.error("Invalid username or password. Please try again.")
+    if not remember_me_available():
+        st.caption("Remember me is disabled until a 32-character AUTH_REMEMBER_SECRET is added under [auth] in Streamlit Secrets.")
     if not configured_users():
         st.warning("Authentication accounts are not configured yet. Add the account settings in Streamlit Cloud → App settings → Secrets.")
     st.stop()
@@ -569,6 +593,7 @@ with st.sidebar:
     st.markdown("Signed in as **" + st.session_state["authenticated_user"] + "**")
     if st.button("Sign out", use_container_width=True):
         st.session_state["authenticated_user"] = None
+        cookie_manager.delete(REMEMBER_COOKIE)
         st.rerun()
     st.markdown('<div class="side-label">Environment</div>', unsafe_allow_html=True)
     st.markdown('<div class="side-foot">MVP DEVELOPMENT<br/>Cloud workspace · Streamlit</div>', unsafe_allow_html=True)
