@@ -5,7 +5,7 @@ import fitz
 
 from config import settings
 from services.extraction import extract_document
-from services.image_extraction import extract_document_images
+from services.image_extraction import extract_document_images, extract_standalone_image
 from services.indexing import (
     build_langchain_documents,
     create_faiss_vector_store,
@@ -152,11 +152,53 @@ def render_upload_section() -> None:
         "Choose documents",
         type=["pdf", "docx"],
         accept_multiple_files=True,
-        help="Files are processed in memory only; they are not stored persistently yet.",
+        help="PDF/DOCX files are processed in memory only; persistent storage is not connected yet.",
     )
 
+    st.markdown("### Standalone image assets")
+    st.caption("Upload original JPG/PNG diagrams or photographs separately from manuals.")
+    uploaded_images = st.file_uploader(
+        "Choose JPG or PNG images",
+        type=["jpg", "jpeg", "png"],
+        accept_multiple_files=True,
+        key="standalone_image_uploader",
+        help=f"Maximum {settings.max_upload_size_mb} MB per image. Assets are currently held in this session only.",
+    )
+
+    image_assets = st.session_state.setdefault("rag_image_assets", {})
+    if uploaded_images:
+        for uploaded_image in uploaded_images:
+            try:
+                asset = extract_standalone_image(
+                    uploaded_image.getvalue(),
+                    uploaded_image.name,
+                    max_size_mb=settings.max_upload_size_mb,
+                )
+                fingerprint = asset.metadata["sha256"]
+                if fingerprint not in image_assets:
+                    image_assets[fingerprint] = asset
+                    st.success(f"Added image asset: {uploaded_image.name}")
+                else:
+                    st.info(f"Already added; duplicate skipped: {uploaded_image.name}")
+            except ValueError as exc:
+                st.error(f"{uploaded_image.name}: {exc}")
+
+    if image_assets:
+        st.markdown(f"**Image asset collection · {len(image_assets)} unique image(s)**")
+        preview_columns = st.columns(min(3, len(image_assets)))
+        for index, asset in enumerate(image_assets.values()):
+            with preview_columns[index % len(preview_columns)]:
+                st.image(
+                    asset.content,
+                    caption=f"{asset.metadata['source']} · {asset.metadata['width']} × {asset.metadata['height']} px",
+                    use_container_width=True,
+                )
+                st.caption(f"SHA-256: {asset.metadata['sha256'][:16]}")
+
     if not uploaded_files:
-        st.info("Select one or more PDF or DOCX files to validate and extract.")
+        if not uploaded_images and not image_assets:
+            st.info("Select PDF/DOCX documents or upload standalone JPG/PNG image assets.")
+        st.info("Document extraction and text/table indexing are available when PDF/DOCX files are selected.")
         return
 
     st.markdown(f"**{len(uploaded_files)} file(s) selected for processing**")
