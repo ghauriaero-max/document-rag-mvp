@@ -656,22 +656,6 @@ about_tab, documents_tab, settings_tab = st.tabs(
 )
 
 st.markdown(
-    '<div class="topline"><div class="eyebrow">M2AI &nbsp; / &nbsp; KNOWLEDGE WORKSPACE</div>'
-    '<div class="live-chip"><span class="live-dot"></span> DEVELOPMENT BUILD</div></div>',
-    unsafe_allow_html=True,
-)
-brand_col, title_col = st.columns([1, 4], vertical_alignment="center")
-with brand_col:
-    if LOGO_PATH.exists():
-        st.image(str(LOGO_PATH), width=150)
-with title_col:
-    st.title("Document Intelligence")
-st.markdown(
-    '<div style="color:#718096;font-size:.98rem;max-width:790px;margin-top:-.35rem;">'
-    'A focused workspace for transforming technical documentation into structured, searchable knowledge.</div>',
-    unsafe_allow_html=True,
-)
-st.markdown(
     '<div class="hero-panel"><div class="hero-content">'
     '<div class="hero-eyebrow">DOCUMENT INTELLIGENCE PLATFORM</div>'
     '<div class="hero-title">Welcome to M2AI</div>'
