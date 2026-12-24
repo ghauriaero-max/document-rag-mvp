@@ -64,9 +64,33 @@ st.markdown(
       div[data-testid="stMetricLabel"] { color:var(--muted);font-size:.76rem;font-weight:600; }
       div[data-testid="stMetricValue"] { color:var(--ink);font-family:Manrope;font-size:1.75rem;font-weight:800; }
       div[data-testid="stMetricDelta"] { font-size:.7rem; }
-      div[data-baseweb="tab-list"] { gap:.45rem;border-bottom:1px solid #dfe6ed;background:transparent; }
-      button[data-baseweb="tab"] { padding:.72rem 1.05rem;border-radius:11px 11px 0 0;font-size:.84rem;font-weight:700; }
-      button[data-baseweb="tab"][aria-selected="true"] { color:#087e87; }
+      /* Premium enterprise navigation tabs */
+      div[data-baseweb="tab-list"] {
+        display:flex;align-items:center;gap:.38rem;width:fit-content;max-width:100%;
+        padding:.38rem;margin:.25rem 0 1.25rem;border:1px solid #dce5ec;
+        border-radius:15px;background:linear-gradient(180deg,#fff 0%,#f4f7fa 100%);
+        box-shadow:0 7px 22px rgba(19,42,63,.07),inset 0 1px 0 rgba(255,255,255,.9);
+      }
+      button[data-baseweb="tab"] {
+        position:relative;min-height:43px;padding:.68rem 1.12rem;border:1px solid transparent;
+        border-radius:10px;background:transparent;color:#607286;font-size:.83rem;
+        font-weight:750;letter-spacing:.005em;
+        transition:background .2s ease,color .2s ease,box-shadow .2s ease,border-color .2s ease;
+      }
+      button[data-baseweb="tab"]:hover { color:#123b50;background:#eaf1f5; }
+      button[data-baseweb="tab"][aria-selected="true"] {
+        color:#fff !important;
+        background:linear-gradient(115deg,#102a43 0%,#17465a 68%,#087f83 125%);
+        border-color:rgba(15,91,105,.45);
+        box-shadow:0 5px 13px rgba(13,48,69,.2),inset 0 1px 0 rgba(255,255,255,.12);
+      }
+      button[data-baseweb="tab"][aria-selected="true"] p { color:#fff !important; }
+      div[data-baseweb="tab-highlight"],div[data-baseweb="tab-border"] { display:none; }
+      button[data-baseweb="tab"]:focus-visible { outline:3px solid rgba(22,166,160,.38);outline-offset:2px; }
+      @media (max-width:800px) {
+        div[data-baseweb="tab-list"] { width:100%;overflow-x:auto;border-radius:12px;gap:.2rem; }
+        button[data-baseweb="tab"] { flex:0 0 auto;padding:.62rem .78rem;font-size:.76rem; }
+      }
       .stButton > button[kind="primary"] { background:linear-gradient(110deg,#087e8b,#13a39a);border:0;border-radius:11px;color:#fff;font-weight:750;padding:.66rem 1.05rem;box-shadow:0 7px 15px #087e8b26; }
       .stButton > button[kind="primary"]:hover { background:linear-gradient(110deg,#066d78,#0c8e87);border:0; }
       .stButton > button { border-radius:10px;font-weight:650; }
