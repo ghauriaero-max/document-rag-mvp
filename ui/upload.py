@@ -5,7 +5,8 @@ import fitz
 
 from config import settings
 from services.extraction import extract_document
-from services.asset_store import register_images, register_units, registry_counts
+from services.asset_store import register_images, register_units, registry_counts, get_registry
+from services.persistence import storage_configured, save_registry_item, storage_health
 from services.image_extraction import extract_document_images, extract_standalone_image
 from services.indexing import (
     build_langchain_documents,
@@ -149,6 +150,18 @@ def render_upload_section() -> None:
         unsafe_allow_html=True,
     )
 
+    if storage_configured():
+        healthy, health_message = storage_health()
+        if healthy:
+            st.success("Persistent storage: connected")
+        else:
+            st.error(health_message)
+    else:
+        st.warning(
+            "Persistent storage is not configured. Assets will remain session-only until "
+            "DATABASE_URL is added to Streamlit Secrets."
+        )
+
     uploaded_files = st.file_uploader(
         "Choose documents",
         type=["pdf", "docx"],
@@ -179,6 +192,8 @@ def render_upload_section() -> None:
                 if fingerprint not in image_assets:
                     image_assets[fingerprint] = asset
                     register_images(st.session_state, [asset])
+                    if storage_configured():
+                        save_registry_item("images", get_registry(st.session_state)["images"][fingerprint])
                     st.success(f"Added image asset: {uploaded_image.name}")
                 else:
                     st.info(f"Already added; duplicate skipped: {uploaded_image.name}")
@@ -228,6 +243,11 @@ def render_upload_section() -> None:
                 images = extract_document_images(uploaded_file.name, file_bytes)
                 register_units(st.session_state, units)
                 register_images(st.session_state, images)
+                if storage_configured():
+                    registry = get_registry(st.session_state)
+                    for collection in ("text", "tables", "images"):
+                        for item in registry[collection].values():
+                            save_registry_item(collection, item)
             except Exception as exc:
                 st.error(
                     "The file passed basic validation but could not be parsed. "
@@ -255,7 +275,7 @@ def render_upload_section() -> None:
             col4.metric("Vector regions", len(vector_diagrams))
             col5.metric("Total text/table units", len(units))
             st.caption(
-                "Session asset registry · "
+                ("Persistent PostgreSQL registry · " if storage_configured() else "Session-only asset registry · ")
                 f"{asset_counts['text']} text · {asset_counts['tables']} tables · "
                 f"{asset_counts['images']} original images/diagrams"
             )
@@ -426,8 +446,9 @@ def render_upload_section() -> None:
                     )
 
     st.warning(
-        "Extraction and indexing are currently session-only: source files and the "
-        "FAISS index are held in memory and are not persisted to durable storage. "
+        "Source file originals and the FAISS index are not yet persisted. Extracted text, tables "
+        "and image assets are saved to PostgreSQL only when DATABASE_URL is configured; "
+        "otherwise they remain session-only. "
         "Vector diagram candidates are detected heuristically from clusters of PDF "
         "drawing objects; review them because some tables or decorative graphics may "
         "also be captured. OCR and semantic figure classification are not included."
