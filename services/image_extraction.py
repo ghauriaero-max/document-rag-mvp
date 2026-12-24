@@ -29,6 +29,52 @@ def _image_dimensions(image_bytes: bytes) -> tuple[int | None, int | None]:
         return None, None
 
 
+
+def extract_standalone_image(
+    content: bytes,
+    filename: str,
+    max_size_mb: int = 50,
+) -> ExtractedImage:
+    """Validate and package a user-uploaded JPG/PNG as a traceable image asset."""
+    from pathlib import PurePath
+
+    suffix = PurePath(filename).suffix.lower()
+    if suffix not in {".jpg", ".jpeg", ".png"}:
+        raise ValueError("Only JPG and PNG image files are supported.")
+    if not content:
+        raise ValueError("The selected image is empty.")
+    if len(content) > max_size_mb * 1024 * 1024:
+        raise ValueError(f"Image exceeds the {max_size_mb} MB size limit.")
+
+    try:
+        with Image.open(BytesIO(content)) as image:
+            image.verify()
+        with Image.open(BytesIO(content)) as image:
+            image_format = (image.format or "").lower()
+            width, height = image.size
+    except Exception as exc:
+        raise ValueError("The uploaded file is not a valid image.") from exc
+
+    expected_format = "jpeg" if suffix in {".jpg", ".jpeg"} else "png"
+    if image_format != expected_format:
+        raise ValueError("The image content does not match its file extension.")
+
+    fingerprint = sha256(content).hexdigest()
+    return ExtractedImage(
+        content=content,
+        image_format=image_format,
+        metadata={
+            "source": filename,
+            "source_type": "standalone_upload",
+            "pages": [],
+            "width": width,
+            "height": height,
+            "extractor": "pillow_upload_validation",
+            "sha256": fingerprint,
+        },
+    )
+
+
 def extract_pdf_images(content: bytes, filename: str) -> list[ExtractedImage]:
     """Extract unique embedded raster images and record every page using each image.
 
