@@ -11,6 +11,8 @@ from services.persistence import (
     save_registry_item,
     storage_health,
     load_registry_items,
+    load_source_documents,
+    save_source_document,
 )
 from services.image_extraction import extract_document_images, extract_standalone_image
 from services.indexing import (
@@ -164,6 +166,8 @@ def render_upload_section() -> None:
                     from services.image_extraction import ExtractedImage
 
                     durable = load_registry_items()
+                    source_documents = load_source_documents()
+                    st.session_state["rag_source_documents"] = source_documents
                     registry = get_registry(st.session_state)
                     for collection in ("text", "tables", "images"):
                         for asset_id, item in durable[collection].items():
@@ -181,7 +185,10 @@ def render_upload_section() -> None:
                         )
                     st.session_state["rag_assets_restored"] = True
                     restored_count = sum(len(items) for items in durable.values())
-                    st.caption(f"Restored {restored_count} saved asset(s) from PostgreSQL.")
+                    st.caption(
+                        f"Restored {restored_count} extracted asset(s) and "
+                        f"{len(source_documents)} original document(s) from PostgreSQL."
+                    )
                 except Exception as exc:
                     st.error(f"Could not restore saved assets: {exc}")
         else:
@@ -196,8 +203,26 @@ def render_upload_section() -> None:
         "Choose documents",
         type=["pdf", "docx"],
         accept_multiple_files=True,
-        help="PDF/DOCX files are processed in memory only; persistent storage is not connected yet.",
+        help="Original PDF/DOCX files are stored in PostgreSQL when persistent storage is connected.",
     )
+
+    saved_documents = st.session_state.get("rag_source_documents", {})
+    if saved_documents:
+        st.markdown("### Stored source documents")
+        for document_id, document in saved_documents.items():
+            metadata = document["metadata"]
+            filename = metadata.get("filename", metadata.get("source", "source-document"))
+            st.download_button(
+                f"Download {filename}",
+                data=document["content"],
+                file_name=filename,
+                mime=(
+                    "application/pdf"
+                    if metadata.get("file_type") == "pdf"
+                    else "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                ),
+                key=f"download_source_{document_id}",
+            )
 
     st.markdown("### Standalone image assets")
     st.caption("Upload original JPG/PNG diagrams or photographs separately from manuals.")
@@ -267,6 +292,26 @@ def render_upload_section() -> None:
                 continue
 
             st.success(validation.message)
+
+            if storage_configured():
+                try:
+                    document_id = save_source_document(uploaded_file.name, file_bytes)
+                    source_documents = st.session_state.setdefault("rag_source_documents", {})
+                    source_documents[document_id] = {
+                        "asset_id": document_id,
+                        "metadata": {
+                            "source": uploaded_file.name,
+                            "filename": uploaded_file.name,
+                            "file_type": uploaded_file.name.rsplit(".", 1)[-1].lower(),
+                            "size_bytes": len(file_bytes),
+                            "sha256": document_id,
+                        },
+                        "content": file_bytes,
+                    }
+                    st.caption("Original source document saved to PostgreSQL.")
+                except Exception as exc:
+                    st.error(f"Could not persist original source document: {exc}")
+                    continue
 
             try:
                 units = extract_document(uploaded_file.name, file_bytes)
@@ -482,9 +527,8 @@ def render_upload_section() -> None:
                     )
 
     st.warning(
-        "Source file originals and the FAISS index are not yet persisted. Extracted text, tables "
-        "and image assets are saved to PostgreSQL only when DATABASE_URL is configured; "
-        "otherwise they remain session-only. "
+        "The FAISS index is not yet persisted. Original PDF/DOCX files and extracted text, tables "
+        "and image assets are saved to PostgreSQL when DATABASE_URL is configured. "
         "Vector diagram candidates are detected heuristically from clusters of PDF "
         "drawing objects; review them because some tables or decorative graphics may "
         "also be captured. OCR and semantic figure classification are not included."
