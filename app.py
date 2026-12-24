@@ -423,6 +423,19 @@ st.markdown(
         background:linear-gradient(145deg,#0b9e9a,#087b91);color:#fff;
         font-size:32px;box-shadow:0 9px 22px rgba(8,126,137,.25);
       }
+      .shortcut-card { min-height:155px; }
+      .shortcut-card .feature-icon { width:42px;height:42px;font-size:1.2rem;border-radius:13px; }
+      .overview-panel { min-height:185px; }
+      .panel-heading { display:flex;align-items:center;gap:.7rem;margin-bottom:.75rem; }
+      .panel-heading .feature-icon { margin:0;flex:0 0 36px; }
+      .panel-heading .surface-title { margin:0; }
+      .panel-tags { display:flex;flex-wrap:wrap;gap:.4rem;margin-top:1rem; }
+      .panel-tags span {
+        padding:.3rem .55rem;border:1px solid #e0e8e5;border-radius:6px;
+        background:#f7faf8;color:#587080;font-size:.68rem;font-weight:750;
+      }
+      .panel-status { display:flex;align-items:center;gap:.45rem;margin-top:1rem;color:#16796e;font-size:.72rem;font-weight:750; }
+      .status-dot { width:7px;height:7px;border-radius:50%;background:#18a58e;box-shadow:0 0 0 3px #18a58e20; }
       .section-kicker { color:#087f83; }
       div[data-testid="stMetric"],.surface {
         background:#fffdfa;border-color:#e8e4dc;
@@ -670,27 +683,33 @@ st.markdown(
 )
 
 with about_tab:
-    st.markdown('<div class="section-kicker">ABOUT M2AI</div>', unsafe_allow_html=True)
-    st.subheader("About the workspace")
-    st.markdown('<div class="section-intro">Your current document processing and indexing environment.</div>', unsafe_allow_html=True)
-    m1, m2, m3 = st.columns(3)
-    m1.metric("Documents in session", "—", help="Persistent document tracking is planned for a later milestone.")
-    m2.metric("Indexed chunks", str(st.session_state.get("rag_indexed_chunk_count", 0)))
-    m3.metric("Questions answered", "—", help="RAG question answering is not yet connected.")
-    st.markdown("### Processing workflow")
-    w1, w2, w3 = st.columns(3)
+    st.markdown('<div class="section-kicker">WORKSPACE OVERVIEW</div>', unsafe_allow_html=True)
+    st.subheader("Your document intelligence workspace")
+    st.markdown('<div class="section-intro">A unified environment for technical-document ingestion, content inspection and semantic indexing.</div>', unsafe_allow_html=True)
+
+    m1, m2, m3, m4 = st.columns(4)
+    m1.metric("Supported formats", "PDF · DOCX")
+    m2.metric("Content types", "Text · Tables")
+    m3.metric("Visual assets", "Images · Diagrams")
+    m4.metric("Indexed chunks", f"{st.session_state.get('rag_indexed_chunk_count', 0):,}")
+
+    st.markdown("### Workflow shortcuts")
+    w1, w2, w3, w4 = st.columns(4)
     with w1:
-        st.markdown('<div class="surface"><div class="workflow-index">01</div><div class="surface-title">Ingest documents</div><div class="surface-copy">Upload PDF and DOCX technical manuals into the current session.</div></div>', unsafe_allow_html=True)
+        st.markdown('<div class="surface shortcut-card"><div class="feature-icon">⇧</div><div class="surface-title">Ingest documents</div><div class="surface-copy">Upload PDF and DOCX technical manuals.</div></div>', unsafe_allow_html=True)
     with w2:
-        st.markdown('<div class="surface"><div class="workflow-index">02</div><div class="surface-title">Inspect content</div><div class="surface-copy">Review extracted text, structured tables, embedded images and vector candidates.</div></div>', unsafe_allow_html=True)
+        st.markdown('<div class="surface shortcut-card"><div class="feature-icon">▦</div><div class="surface-title">Inspect tables</div><div class="surface-copy">Review extracted structured data.</div></div>', unsafe_allow_html=True)
     with w3:
-        st.markdown('<div class="surface"><div class="workflow-index">03</div><div class="surface-title">Prepare retrieval</div><div class="surface-copy">Create LangChain documents, embeddings and a FAISS vector index.</div></div>', unsafe_allow_html=True)
+        st.markdown('<div class="surface shortcut-card"><div class="feature-icon">▧</div><div class="surface-title">Review diagrams</div><div class="surface-copy">Inspect original figures and image candidates.</div></div>', unsafe_allow_html=True)
+    with w4:
+        st.markdown('<div class="surface shortcut-card"><div class="feature-icon">⌘</div><div class="surface-title">Build vector index</div><div class="surface-copy">Prepare LangChain documents and FAISS vectors.</div></div>', unsafe_allow_html=True)
+
     st.markdown("### Platform capabilities")
-    p1, p2 = st.columns(2)
+    p1, p2 = st.columns([1.35, 1])
     with p1:
-        st.markdown('<div class="surface"><div class="feature-icon">▤</div><div class="surface-title">Document intelligence</div><div class="surface-copy">PDF/DOCX extraction with table preservation and image/diagram candidate review.</div></div>', unsafe_allow_html=True)
+        st.markdown('<div class="surface overview-panel"><div class="panel-heading"><span class="feature-icon">▤</span><span class="surface-title">Document intelligence</span></div><div class="surface-copy">PDF/DOCX extraction with table preservation, image and diagram candidate review, and source-aware content preparation.</div><div class="panel-tags"><span>PDF / DOCX</span><span>Tables</span><span>Images</span></div></div>', unsafe_allow_html=True)
     with p2:
-        st.markdown('<div class="surface"><div class="feature-icon">⌘</div><div class="surface-title">Semantic search foundation</div><div class="surface-copy">LangChain chunking, OpenAI embeddings and FAISS indexing are implemented. Persistent indexing and RAG chat are upcoming.</div></div>', unsafe_allow_html=True)
+        st.markdown('<div class="surface overview-panel"><div class="panel-heading"><span class="feature-icon">⌘</span><span class="surface-title">Semantic search foundation</span></div><div class="surface-copy">LangChain chunking, OpenAI embeddings and FAISS indexing are implemented. Persistent indexing and RAG chat remain future milestones.</div><div class="panel-status"><span class="status-dot"></span> Indexing foundation available</div></div>', unsafe_allow_html=True)
 
 with documents_tab:
     render_upload_section()
