@@ -61,7 +61,7 @@ def save_asset(
     image_format: str | None = None,
 ) -> None:
     """Insert or update one asset record; safe to retry for the same asset ID."""
-    if collection not in {"text", "tables", "images", "documents"}:
+    if collection not in {"text", "tables", "images", "documents", "indexes"}:
         raise ValueError("Unknown asset collection.")
     factory = _sessions()
     record = StoredAsset(
@@ -180,3 +180,18 @@ def load_source_documents() -> dict[str, dict[str, Any]]:
             "content": row.binary_content or b"",
         }
     return documents
+
+
+def save_vector_index_blob(index_name: str, content: bytes, metadata: dict[str, Any]) -> None:
+    """Persist a serialized FAISS index as a PostgreSQL binary asset."""
+    save_asset("indexes", index_name, metadata, binary_content=content, image_format="zip")
+
+
+def load_vector_index_blob(index_name: str = "default") -> dict[str, Any] | None:
+    """Retrieve a persisted FAISS index and its metadata."""
+    factory = _sessions()
+    with factory() as session:
+        row = session.get(StoredAsset, {"asset_id": index_name, "collection": "indexes"})
+    if row is None or row.binary_content is None:
+        return None
+    return {"content": row.binary_content, "metadata": json.loads(row.metadata_json or "{}")}
