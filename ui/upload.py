@@ -5,6 +5,7 @@ import fitz
 
 from config import settings
 from services.extraction import extract_document
+from services.asset_store import register_images, register_units, registry_counts
 from services.image_extraction import extract_document_images, extract_standalone_image
 from services.indexing import (
     build_langchain_documents,
@@ -177,6 +178,7 @@ def render_upload_section() -> None:
                 fingerprint = asset.metadata["sha256"]
                 if fingerprint not in image_assets:
                     image_assets[fingerprint] = asset
+                    register_images(st.session_state, [asset])
                     st.success(f"Added image asset: {uploaded_image.name}")
                 else:
                     st.info(f"Already added; duplicate skipped: {uploaded_image.name}")
@@ -224,6 +226,8 @@ def render_upload_section() -> None:
             try:
                 units = extract_document(uploaded_file.name, file_bytes)
                 images = extract_document_images(uploaded_file.name, file_bytes)
+                register_units(st.session_state, units)
+                register_images(st.session_state, images)
             except Exception as exc:
                 st.error(
                     "The file passed basic validation but could not be parsed. "
@@ -244,11 +248,17 @@ def render_upload_section() -> None:
             ]
 
             col1, col2, col3, col4, col5 = st.columns(5)
+            asset_counts = registry_counts(st.session_state)
             col1.metric("Text units", len(text_units))
             col2.metric("Table units", len(table_units))
             col3.metric("Raster images", len(raster_images))
             col4.metric("Vector regions", len(vector_diagrams))
             col5.metric("Total text/table units", len(units))
+            st.caption(
+                "Session asset registry · "
+                f"{asset_counts['text']} text · {asset_counts['tables']} tables · "
+                f"{asset_counts['images']} original images/diagrams"
+            )
 
             if not units and not images:
                 st.warning(
