@@ -79,10 +79,13 @@ def save_asset(
 
 def save_registry_item(collection: str, item: dict[str, Any]) -> None:
     """Persist one item from the independent in-memory asset registry."""
+    metadata = dict(item.get("metadata", {}))
+    if collection == "tables" and item.get("table_data") is not None:
+        metadata["table_data"] = item["table_data"]
     save_asset(
         collection,
         item["asset_id"],
-        item.get("metadata", {}),
+        metadata,
         text_content=item.get("content") if collection in {"text", "tables"} else None,
         binary_content=item.get("content") if collection == "images" else None,
         image_format=item.get("image_format"),
@@ -109,3 +112,29 @@ def storage_health() -> tuple[bool, str]:
         return True, "Connected to persistent PostgreSQL storage."
     except Exception as exc:
         return False, f"Persistent storage unavailable: {exc}"
+
+
+def load_registry_items() -> dict[str, dict[str, dict[str, Any]]]:
+    """Load durable text, table, and original image assets from PostgreSQL."""
+    factory = _sessions()
+    restored = {"text": {}, "tables": {}, "images": {}}
+    with factory() as session:
+        rows = session.scalars(select(StoredAsset)).all()
+
+    for row in rows:
+        if row.collection not in restored:
+            continue
+        metadata = json.loads(row.metadata_json or "{}")
+        item: dict[str, Any] = {
+            "asset_id": row.asset_id,
+            "metadata": metadata,
+        }
+        if row.collection in {"text", "tables"}:
+            item["content"] = row.text_content or ""
+        if row.collection == "tables":
+            item["table_data"] = metadata.get("table_data")
+        if row.collection == "images":
+            item["content"] = row.binary_content or b""
+            item["image_format"] = row.image_format or "png"
+        restored[row.collection][row.asset_id] = item
+    return restored
