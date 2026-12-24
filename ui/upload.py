@@ -431,12 +431,12 @@ def render_upload_section() -> None:
                         images,
                     )
 
-    with st.expander("03 · Semantic search & vector index", expanded=False):
-        st.divider()
+    st.markdown("### 03 · Semantic search & vector index")
+    with st.container(border=True):
         st.markdown('<div class="section-kicker">SEMANTIC SEARCH PREPARATION</div>', unsafe_allow_html=True)
         st.subheader("Vector index")
         st.caption(
-            "Build an in-memory FAISS index from the extracted text and tables. "
+            "Build or restore a persistent FAISS index from saved text and tables. "
             "Text is chunked with LangChain; each table is kept as one knowledge unit."
         )
 
