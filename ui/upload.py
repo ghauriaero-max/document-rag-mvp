@@ -275,161 +275,161 @@ def render_upload_section() -> None:
     if not uploaded_files:
         if not uploaded_images and not image_assets:
             st.info("Select PDF/DOCX documents or upload standalone JPG/PNG image assets.")
-        st.info("Document extraction and text/table indexing are available when PDF/DOCX files are selected.")
-        return
+        st.info("You can build or restore the semantic index below using documents already saved in PostgreSQL.")
 
-    st.markdown(f"**{len(uploaded_files)} file(s) selected for processing**")
+    if uploaded_files:
+        st.markdown(f"**{len(uploaded_files)} file(s) selected for processing**")
 
-    for uploaded_file in uploaded_files:
-        file_bytes = uploaded_file.getvalue()
-        validation = validate_document(
-            filename=uploaded_file.name,
-            content=file_bytes,
-            max_size_mb=settings.max_upload_size_mb,
-        )
+        for uploaded_file in uploaded_files:
+            file_bytes = uploaded_file.getvalue()
+            validation = validate_document(
+                filename=uploaded_file.name,
+                content=file_bytes,
+                max_size_mb=settings.max_upload_size_mb,
+            )
 
-        with st.container(border=True):
-            st.markdown(f"### {uploaded_file.name}")
-            st.caption(f"DOCUMENT · {uploaded_file.size / (1024 * 1024):.2f} MB")
+            with st.container(border=True):
+                st.markdown(f"### {uploaded_file.name}")
+                st.caption(f"DOCUMENT · {uploaded_file.size / (1024 * 1024):.2f} MB")
 
-            if not validation.valid:
-                st.error(validation.message)
-                continue
-
-            st.success(validation.message)
-
-            if storage_configured():
-                try:
-                    document_id = save_source_document(uploaded_file.name, file_bytes)
-                    source_documents = st.session_state.setdefault("rag_source_documents", {})
-                    source_documents[document_id] = {
-                        "asset_id": document_id,
-                        "metadata": {
-                            "source": uploaded_file.name,
-                            "filename": uploaded_file.name,
-                            "file_type": uploaded_file.name.rsplit(".", 1)[-1].lower(),
-                            "size_bytes": len(file_bytes),
-                            "sha256": document_id,
-                        },
-                        "content": file_bytes,
-                    }
-                    st.caption("Original source document saved to PostgreSQL.")
-                except Exception as exc:
-                    st.error(f"Could not persist original source document: {exc}")
+                if not validation.valid:
+                    st.error(validation.message)
                     continue
 
-            try:
-                units = extract_document(uploaded_file.name, file_bytes)
-                images = extract_document_images(uploaded_file.name, file_bytes)
-                register_units(st.session_state, units)
-                register_images(st.session_state, images)
+                st.success(validation.message)
+
                 if storage_configured():
-                    registry = get_registry(st.session_state)
-                    for collection in ("text", "tables", "images"):
-                        for item in registry[collection].values():
-                            save_registry_item(collection, item)
-            except Exception as exc:
-                st.error(
-                    "The file passed basic validation but could not be parsed. "
-                    f"Details: {exc}"
-                )
-                continue
+                    try:
+                        document_id = save_source_document(uploaded_file.name, file_bytes)
+                        source_documents = st.session_state.setdefault("rag_source_documents", {})
+                        source_documents[document_id] = {
+                            "asset_id": document_id,
+                            "metadata": {
+                                "source": uploaded_file.name,
+                                "filename": uploaded_file.name,
+                                "file_type": uploaded_file.name.rsplit(".", 1)[-1].lower(),
+                                "size_bytes": len(file_bytes),
+                                "sha256": document_id,
+                            },
+                            "content": file_bytes,
+                        }
+                        st.caption("Original source document saved to PostgreSQL.")
+                    except Exception as exc:
+                        st.error(f"Could not persist original source document: {exc}")
+                        continue
 
-            text_units = [unit for unit in units if unit.unit_type == "text"]
-            table_units = [unit for unit in units if unit.unit_type == "table"]
-
-            raster_images = [
-                image for image in images
-                if image.metadata.get("extractor") != "pymupdf_vector_region"
-            ]
-            vector_diagrams = [
-                image for image in images
-                if image.metadata.get("extractor") == "pymupdf_vector_region"
-            ]
-
-            col1, col2, col3, col4, col5 = st.columns(5)
-            asset_counts = registry_counts(st.session_state)
-            col1.metric("Text units", len(text_units))
-            col2.metric("Table units", len(table_units))
-            col3.metric("Raster images", len(raster_images))
-            col4.metric("Vector regions", len(vector_diagrams))
-            col5.metric("Total text/table units", len(units))
-            registry_label = (
-                "Persistent PostgreSQL registry"
-                if storage_configured()
-                else "Session-only asset registry"
-            )
-            registry_summary = (
-                f"{asset_counts['text']} text · "
-                f"{asset_counts['tables']} tables · "
-                f"{asset_counts['images']} original images/diagrams"
-            )
-            st.caption(f"{registry_label} · {registry_summary}")
-
-            if not units and not images:
-                st.warning(
-                    "No extractable text, tables, or embedded raster images were found. "
-                    "Scanned PDFs may require OCR, which is not included yet."
-                )
-                continue
-
-            with st.expander("Preview extracted content", expanded=False):
-                for index, unit in enumerate(units, start=1):
-                    location = (
-                        f"Page {unit.metadata['page']}"
-                        if "page" in unit.metadata
-                        else f"Item {index}"
+                try:
+                    units = extract_document(uploaded_file.name, file_bytes)
+                    images = extract_document_images(uploaded_file.name, file_bytes)
+                    register_units(st.session_state, units)
+                    register_images(st.session_state, images)
+                    if storage_configured():
+                        registry = get_registry(st.session_state)
+                        for collection in ("text", "tables", "images"):
+                            for item in registry[collection].values():
+                                save_registry_item(collection, item)
+                except Exception as exc:
+                    st.error(
+                        "The file passed basic validation but could not be parsed. "
+                        f"Details: {exc}"
                     )
-                    heading = f"{unit.unit_type.title()} — {location}"
-                    st.markdown(f"**{heading}**")
+                    continue
 
-                    if unit.unit_type == "table" and unit.table_data:
-                        caption = unit.metadata.get("caption")
-                        if caption:
-                            st.caption(caption)
-                        records = _table_records(unit.table_data)
-                        if records:
-                            st.table(records)
+                text_units = [unit for unit in units if unit.unit_type == "text"]
+                table_units = [unit for unit in units if unit.unit_type == "table"]
+
+                raster_images = [
+                    image for image in images
+                    if image.metadata.get("extractor") != "pymupdf_vector_region"
+                ]
+                vector_diagrams = [
+                    image for image in images
+                    if image.metadata.get("extractor") == "pymupdf_vector_region"
+                ]
+
+                col1, col2, col3, col4, col5 = st.columns(5)
+                asset_counts = registry_counts(st.session_state)
+                col1.metric("Text units", len(text_units))
+                col2.metric("Table units", len(table_units))
+                col3.metric("Raster images", len(raster_images))
+                col4.metric("Vector regions", len(vector_diagrams))
+                col5.metric("Total text/table units", len(units))
+                registry_label = (
+                    "Persistent PostgreSQL registry"
+                    if storage_configured()
+                    else "Session-only asset registry"
+                )
+                registry_summary = (
+                    f"{asset_counts['text']} text · "
+                    f"{asset_counts['tables']} tables · "
+                    f"{asset_counts['images']} original images/diagrams"
+                )
+                st.caption(f"{registry_label} · {registry_summary}")
+
+                if not units and not images:
+                    st.warning(
+                        "No extractable text, tables, or embedded raster images were found. "
+                        "Scanned PDFs may require OCR, which is not included yet."
+                    )
+                    continue
+
+                with st.expander("Preview extracted content", expanded=False):
+                    for index, unit in enumerate(units, start=1):
+                        location = (
+                            f"Page {unit.metadata['page']}"
+                            if "page" in unit.metadata
+                            else f"Item {index}"
+                        )
+                        heading = f"{unit.unit_type.title()} — {location}"
+                        st.markdown(f"**{heading}**")
+
+                        if unit.unit_type == "table" and unit.table_data:
+                            caption = unit.metadata.get("caption")
+                            if caption:
+                                st.caption(caption)
+                            records = _table_records(unit.table_data)
+                            if records:
+                                st.table(records)
+                            else:
+                                st.caption("The detected table did not contain displayable rows.")
                         else:
-                            st.caption("The detected table did not contain displayable rows.")
-                    else:
-                        preview = unit.content
-                        if len(preview) > 3000:
-                            preview = preview[:3000] + "\n\n[Preview truncated]"
-                        st.text(preview)
+                            preview = unit.content
+                            if len(preview) > 3000:
+                                preview = preview[:3000] + "\n\n[Preview truncated]"
+                            st.text(preview)
 
-                if images:
-                    st.markdown("**Extracted images and diagram candidates**")
-                    for image_index, extracted_image in enumerate(images, start=1):
-                        metadata = extracted_image.metadata
-                        if "pages" in metadata:
-                            location = "PDF page(s): " + ", ".join(
-                                str(page) for page in metadata["pages"]
+                    if images:
+                        st.markdown("**Extracted images and diagram candidates**")
+                        for image_index, extracted_image in enumerate(images, start=1):
+                            metadata = extracted_image.metadata
+                            if "pages" in metadata:
+                                location = "PDF page(s): " + ", ".join(
+                                    str(page) for page in metadata["pages"]
+                                )
+                            else:
+                                location = f"DOCX image index: {metadata['image_indices'][0]}"
+                            image_kind = (
+                                "Vector diagram candidate"
+                                if metadata.get("extractor") == "pymupdf_vector_region"
+                                else "Embedded raster image"
                             )
-                        else:
-                            location = f"DOCX image index: {metadata['image_indices'][0]}"
-                        image_kind = (
-                            "Vector diagram candidate"
-                            if metadata.get("extractor") == "pymupdf_vector_region"
-                            else "Embedded raster image"
-                        )
-                        dimensions = (
-                            f"{metadata['width']} × {metadata['height']} px"
-                            if metadata.get("width") and metadata.get("height")
-                            else extracted_image.image_format.upper()
-                        )
-                        st.image(
-                            extracted_image.content,
-                            caption=f"{image_kind} {image_index} — {location} — {dimensions}",
-                            use_container_width=True,
-                        )
+                            dimensions = (
+                                f"{metadata['width']} × {metadata['height']} px"
+                                if metadata.get("width") and metadata.get("height")
+                                else extracted_image.image_format.upper()
+                            )
+                            st.image(
+                                extracted_image.content,
+                                caption=f"{image_kind} {image_index} — {location} — {dimensions}",
+                                use_container_width=True,
+                            )
 
-                if uploaded_file.name.lower().endswith(".pdf") and images:
-                    _render_extraction_quality_review(
-                        uploaded_file.name,
-                        file_bytes,
-                        images,
-                    )
+                    if uploaded_file.name.lower().endswith(".pdf") and images:
+                        _render_extraction_quality_review(
+                            uploaded_file.name,
+                            file_bytes,
+                            images,
+                        )
 
     st.markdown("### 03 · Semantic search & vector index")
     with st.container(border=True):
