@@ -220,13 +220,32 @@ def render_upload_section() -> None:
         except Exception as exc:
             st.warning(f"Saved FAISS index could not be restored: {exc}")
 
+    # Workspace sections use one consistent panel pattern: bordered container,
+    # numbered section kicker, title, and short explanatory caption.
     upload_col, image_col = st.columns([1.45, 1], gap="medium")
     with upload_col:
-        st.markdown("#### 01 · Source documents")
-        uploaded_files = st.file_uploader("Upload PDF or DOCX manuals", type=["pdf", "docx"], accept_multiple_files=True, help="Original source files are saved in PostgreSQL when connected.")
+        with st.container(border=True):
+            st.markdown('<div class="section-kicker">01 · DOCUMENT INGESTION</div>', unsafe_allow_html=True)
+            st.subheader("Source documents")
+            st.caption("Add PDF or DOCX technical manuals. Original files are saved to PostgreSQL when persistent storage is connected.")
+            uploaded_files = st.file_uploader(
+                "Upload PDF or DOCX manuals",
+                type=["pdf", "docx"],
+                accept_multiple_files=True,
+                help="Original source files are saved in PostgreSQL when connected.",
+            )
     with image_col:
-        st.markdown("#### 02 · Standalone images")
-        uploaded_images = st.file_uploader("Upload JPG or PNG diagrams", type=["jpg", "jpeg", "png"], accept_multiple_files=True, key="standalone_image_uploader", help=f"Maximum {settings.max_upload_size_mb} MB per image.")
+        with st.container(border=True):
+            st.markdown('<div class="section-kicker">02 · IMAGE INGESTION</div>', unsafe_allow_html=True)
+            st.subheader("Standalone images")
+            st.caption("Add JPG or PNG diagrams as original image assets for later retrieval.")
+            uploaded_images = st.file_uploader(
+                "Upload JPG or PNG diagrams",
+                type=["jpg", "jpeg", "png"],
+                accept_multiple_files=True,
+                key="standalone_image_uploader",
+                help=f"Maximum {settings.max_upload_size_mb} MB per image.",
+            )
 
     saved_documents = st.session_state.get("rag_source_documents", {})
     if saved_documents:
