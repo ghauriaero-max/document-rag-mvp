@@ -34,6 +34,7 @@ class Settings:
     chunk_overlap: int = int(_read_secret("CHUNK_OVERLAP", "150"))
     retrieval_top_k: int = int(_read_secret("RETRIEVAL_TOP_K", "5"))
     max_upload_size_mb: int = int(_read_secret("MAX_UPLOAD_SIZE_MB", "50"))
+    database_url: str = _read_secret("DATABASE_URL")
 
 
 settings = Settings()
