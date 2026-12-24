@@ -19,6 +19,8 @@ from services.indexing import (
     build_langchain_documents,
     create_faiss_vector_store,
     retrieve_similar_documents,
+    save_faiss_index,
+    load_faiss_index,
 )
 from utils.validators import validate_document
 
@@ -206,6 +208,17 @@ def render_upload_section() -> None:
             "Persistent storage is not configured. Assets will remain session-only until "
             "DATABASE_URL is added to Streamlit Secrets."
         )
+
+    if storage_configured() and settings.openai_api_key and "rag_vector_store" not in st.session_state:
+        try:
+            restored_index = load_faiss_index()
+            if restored_index is not None:
+                st.session_state["rag_vector_store"] = restored_index
+                st.session_state["rag_index_persisted"] = True
+                st.session_state["rag_indexed_chunk_count"] = len(restored_index.docstore._dict)
+                st.caption(f"Restored persistent FAISS index · {st.session_state['rag_indexed_chunk_count']} chunks.")
+        except Exception as exc:
+            st.warning(f"Saved FAISS index could not be restored: {exc}")
 
     upload_col, image_col = st.columns([1.45, 1], gap="medium")
     with upload_col:
@@ -435,40 +448,40 @@ def render_upload_section() -> None:
         else:
             if st.button("Build Vector Index", type="primary"):
                 all_units = []
-                for uploaded_file in uploaded_files:
-                    file_bytes = uploaded_file.getvalue()
-                    validation = validate_document(
-                        filename=uploaded_file.name,
-                        content=file_bytes,
-                        max_size_mb=settings.max_upload_size_mb,
-                    )
-                    if validation.valid:
-                        try:
-                            all_units.extend(
-                                extract_document(uploaded_file.name, file_bytes)
+                registry = get_registry(st.session_state)
+                from services.extraction import ExtractedUnit
+
+                for collection, unit_type in (("text", "text"), ("tables", "table")):
+                    for item in registry[collection].values():
+                        all_units.append(
+                            ExtractedUnit(
+                                unit_type=unit_type,
+                                content=item.get("content", ""),
+                                metadata=dict(item.get("metadata", {})),
+                                table_data=item.get("table_data") if unit_type == "table" else None,
                             )
-                        except Exception as exc:
-                            st.error(f"Could not extract {uploaded_file.name}: {exc}")
+                        )
 
                 if all_units:
                     try:
-                        with st.spinner("Preparing LangChain documents and creating FAISS embeddings..."):
+                        with st.spinner("Preparing LangChain documents, creating embeddings and saving FAISS index..."):
                             langchain_docs = build_langchain_documents(all_units)
                             vector_store = create_faiss_vector_store(all_units)
+                            index_metadata = save_faiss_index(vector_store)
                         st.session_state["rag_vector_store"] = vector_store
-                        st.session_state["rag_indexed_document_count"] = len(uploaded_files)
+                        st.session_state["rag_index_persisted"] = True
+                        st.session_state["rag_indexed_document_count"] = len(st.session_state.get("rag_source_documents", {}))
                         st.session_state["rag_indexed_unit_count"] = len(all_units)
                         st.session_state["rag_indexed_chunk_count"] = len(langchain_docs)
-                        st.success(
-                            f"FAISS index created: {len(langchain_docs)} LangChain documents "
-                            f"from {len(all_units)} extracted text/table units."
-                        )
+                        st.success(f"FAISS index created and saved to PostgreSQL: {len(langchain_docs)} chunks · {index_metadata['size_bytes']:,} bytes.")
                     except Exception as exc:
-                        st.error(f"Indexing failed: {exc}")
+                        st.error(f"Indexing or persistence failed: {exc}")
+                else:
+                    st.warning("No saved text or table assets are available. Upload and extract a manual first.")
 
             if "rag_vector_store" in st.session_state:
                 st.success(
-                    f"An in-memory FAISS index is available with "
+                    f"A FAISS index is available with "
                     f"{st.session_state.get('rag_indexed_chunk_count', 0)} chunks."
                 )
 
@@ -521,8 +534,8 @@ def render_upload_section() -> None:
 
 
 
-    st.warning(
-        "The FAISS index is not yet persisted. Original PDF/DOCX files and extracted text, tables "
+    st.info(
+        "FAISS indexes are saved in Neon PostgreSQL when indexing completes. Original PDF/DOCX files and extracted text, tables "
         "and image assets are saved to PostgreSQL when DATABASE_URL is configured. "
         "Vector diagram candidates are detected heuristically from clusters of PDF "
         "drawing objects; review them because some tables or decorative graphics may "
