@@ -220,14 +220,14 @@ def render_upload_section() -> None:
         except Exception as exc:
             st.warning(f"Saved FAISS index could not be restored: {exc}")
 
-    # Workspace sections use one consistent panel pattern: bordered container,
-    # numbered section kicker, title, and short explanatory caption.
-    upload_col, image_col = st.columns([1.45, 1], gap="medium")
-    with upload_col:
+    # Three equal-width tiles. The third tile is rendered after extraction so
+    # newly uploaded content is available when the index button is used.
+    source_col, image_col, index_col = st.columns(3, gap="medium")
+    with source_col:
         with st.container(border=True):
             st.markdown('<div class="section-kicker">01 · DOCUMENT INGESTION</div>', unsafe_allow_html=True)
             st.subheader("Source documents")
-            st.caption("Add PDF or DOCX technical manuals. Original files are saved to PostgreSQL when persistent storage is connected.")
+            st.caption("Upload PDF or DOCX technical manuals.")
             uploaded_files = st.file_uploader(
                 "Upload PDF or DOCX manuals",
                 type=["pdf", "docx"],
@@ -238,7 +238,7 @@ def render_upload_section() -> None:
         with st.container(border=True):
             st.markdown('<div class="section-kicker">02 · IMAGE INGESTION</div>', unsafe_allow_html=True)
             st.subheader("Standalone images")
-            st.caption("Add JPG or PNG diagrams as original image assets for later retrieval.")
+            st.caption("Upload JPG or PNG diagrams as original image assets.")
             uploaded_images = st.file_uploader(
                 "Upload JPG or PNG diagrams",
                 type=["jpg", "jpeg", "png"],
@@ -246,19 +246,6 @@ def render_upload_section() -> None:
                 key="standalone_image_uploader",
                 help=f"Maximum {settings.max_upload_size_mb} MB per image.",
             )
-
-    saved_documents = st.session_state.get("rag_source_documents", {})
-    if saved_documents:
-        with st.expander(f"Document library · {len(saved_documents)} stored source file(s)", expanded=False):
-            for document_id, document in saved_documents.items():
-                metadata = document["metadata"]
-                filename = metadata.get("filename", metadata.get("source", "source-document"))
-                doc_col, action_col = st.columns([4, 1], vertical_alignment="center")
-                with doc_col:
-                    st.markdown(f"**{filename}**")
-                    st.caption(f"{metadata.get('file_type', '').upper()} · {metadata.get('size_bytes', 0) / (1024 * 1024):.2f} MB")
-                with action_col:
-                    st.download_button("Download", data=document["content"], file_name=filename, mime=("application/pdf" if metadata.get("file_type") == "pdf" else "application/vnd.openxmlformats-officedocument.wordprocessingml.document"), key=f"download_source_{document_id}", use_container_width=True)
 
     image_assets = st.session_state.setdefault("rag_image_assets", {})
     if uploaded_images:
@@ -281,15 +268,35 @@ def render_upload_section() -> None:
             except ValueError as exc:
                 st.error(f"{uploaded_image.name}: {exc}")
 
-    if image_assets:
+    with st.container(border=True):
+        st.markdown('<div class="section-kicker">04 · ASSET LIBRARY</div>', unsafe_allow_html=True)
+        st.subheader("Document & image library")
+        st.caption("Browse saved source documents and original image assets in one place.")
+        saved_documents = st.session_state.get("rag_source_documents", {})
+        with st.expander(f"Document library · {len(saved_documents)} stored source file(s)", expanded=False):
+            if saved_documents:
+                for document_id, document in saved_documents.items():
+                    metadata = document["metadata"]
+                    filename = metadata.get("filename", metadata.get("source", "source-document"))
+                    doc_col, action_col = st.columns([4, 1], vertical_alignment="center")
+                    with doc_col:
+                        st.markdown(f"**{filename}**")
+                        st.caption(f"{metadata.get('file_type', '').upper()} · {metadata.get('size_bytes', 0) / (1024 * 1024):.2f} MB")
+                    with action_col:
+                        st.download_button("Download", data=document["content"], file_name=filename, mime=("application/pdf" if metadata.get("file_type") == "pdf" else "application/vnd.openxmlformats-officedocument.wordprocessingml.document"), key=f"download_source_{document_id}", use_container_width=True)
+            else:
+                st.caption("No source documents saved yet.")
         with st.expander(f"Image library · {len(image_assets)} unique asset(s)", expanded=False):
-            preview_columns = st.columns(min(4, len(image_assets)))
-            for index, asset in enumerate(image_assets.values()):
-                with preview_columns[index % len(preview_columns)]:
-                    st.image(asset.content, caption=f"{asset.metadata.get('source', 'Image asset')} · {asset.metadata.get('width', '?')} × {asset.metadata.get('height', '?')} px", use_container_width=True)
-                    digest = asset.metadata.get("sha256", asset.metadata.get("asset_id", ""))
-                    if digest:
-                        st.caption(f"SHA-256: {digest[:12]}")
+            if image_assets:
+                preview_columns = st.columns(min(4, len(image_assets)))
+                for image_index, asset in enumerate(image_assets.values()):
+                    with preview_columns[image_index % len(preview_columns)]:
+                        st.image(asset.content, caption=f"{asset.metadata.get('source', 'Image asset')} · {asset.metadata.get('width', '?')} × {asset.metadata.get('height', '?')} px", use_container_width=True)
+                        digest = asset.metadata.get("sha256", asset.metadata.get("asset_id", ""))
+                        if digest:
+                            st.caption(f"SHA-256: {digest[:12]}")
+            else:
+                st.caption("No image assets saved yet.")
 
     if not uploaded_files:
         if not uploaded_images and not image_assets:
@@ -450,107 +457,108 @@ def render_upload_section() -> None:
                             images,
                         )
 
-    st.markdown("### 03 · Semantic search & vector index")
-    with st.container(border=True):
-        st.markdown('<div class="section-kicker">SEMANTIC SEARCH PREPARATION</div>', unsafe_allow_html=True)
-        st.subheader("Vector index")
-        st.caption(
-            "Build or restore a persistent FAISS index from saved text and tables. "
-            "Text is chunked with LangChain; each table is kept as one knowledge unit."
-        )
-
-        if not settings.openai_api_key:
-            st.warning(
-                "OpenAI API key is not configured. Add OPENAI_API_KEY in "
-                "Streamlit app Settings → Secrets, then restart/redeploy the app."
-            )
-        else:
-            if st.button("Build Vector Index", type="primary"):
-                all_units = []
-                registry = get_registry(st.session_state)
-                from services.extraction import ExtractedUnit
-
-                for collection, unit_type in (("text", "text"), ("tables", "table")):
-                    for item in registry[collection].values():
-                        all_units.append(
-                            ExtractedUnit(
-                                unit_type=unit_type,
-                                content=item.get("content", ""),
-                                metadata=dict(item.get("metadata", {})),
-                                table_data=item.get("table_data") if unit_type == "table" else None,
-                            )
-                        )
-
-                if all_units:
-                    try:
-                        with st.spinner("Preparing LangChain documents, creating embeddings and saving FAISS index..."):
-                            langchain_docs = build_langchain_documents(all_units)
-                            vector_store = create_faiss_vector_store(all_units)
-                            index_metadata = save_faiss_index(vector_store)
-                        st.session_state["rag_vector_store"] = vector_store
-                        st.session_state["rag_index_persisted"] = True
-                        st.session_state["rag_indexed_document_count"] = len(st.session_state.get("rag_source_documents", {}))
-                        st.session_state["rag_indexed_unit_count"] = len(all_units)
-                        st.session_state["rag_indexed_chunk_count"] = len(langchain_docs)
-                        st.success(f"FAISS index created and saved to PostgreSQL: {len(langchain_docs)} chunks · {index_metadata['size_bytes']:,} bytes.")
-                    except Exception as exc:
-                        st.error(f"Indexing or persistence failed: {exc}")
-                else:
-                    st.warning("No saved text or table assets are available. Upload and extract a manual first.")
-
-            if "rag_vector_store" in st.session_state:
-                st.success(
-                    f"A FAISS index is available with "
-                    f"{st.session_state.get('rag_indexed_chunk_count', 0)} chunks."
-                )
-
-        if "rag_vector_store" in st.session_state:
-            st.markdown("### Test semantic retrieval")
+    with index_col:
+        st.markdown("### 03 · Semantic search & vector index")
+        with st.container(border=True):
+            st.markdown('<div class="section-kicker">SEMANTIC SEARCH PREPARATION</div>', unsafe_allow_html=True)
+            st.subheader("Vector index")
             st.caption(
-                "Enter a question or technical phrase. LangChain will retrieve the "
-                "closest matching text chunks and tables from the current FAISS index."
+                "Build or restore a persistent FAISS index from saved text and tables. "
+                "Text is chunked with LangChain; each table is kept as one knowledge unit."
             )
-            retrieval_question = st.text_input(
-                "Search the indexed knowledge base",
-                placeholder="e.g. What are the connector pin assignments?",
-                key="rag_retrieval_question",
-            )
-            if st.button("Retrieve relevant passages", key="run_semantic_retrieval"):
-                if not retrieval_question.strip():
-                    st.warning("Enter a question or search phrase first.")
-                else:
-                    try:
-                        with st.spinner("Searching the FAISS index..."):
-                            matches = retrieve_similar_documents(
-                                st.session_state["rag_vector_store"],
-                                retrieval_question,
+    
+            if not settings.openai_api_key:
+                st.warning(
+                    "OpenAI API key is not configured. Add OPENAI_API_KEY in "
+                    "Streamlit app Settings → Secrets, then restart/redeploy the app."
+                )
+            else:
+                if st.button("Build Vector Index", type="primary"):
+                    all_units = []
+                    registry = get_registry(st.session_state)
+                    from services.extraction import ExtractedUnit
+    
+                    for collection, unit_type in (("text", "text"), ("tables", "table")):
+                        for item in registry[collection].values():
+                            all_units.append(
+                                ExtractedUnit(
+                                    unit_type=unit_type,
+                                    content=item.get("content", ""),
+                                    metadata=dict(item.get("metadata", {})),
+                                    table_data=item.get("table_data") if unit_type == "table" else None,
+                                )
                             )
-                        st.session_state["rag_last_retrieval"] = matches
-                        st.session_state["rag_last_retrieval_query"] = retrieval_question
-                    except Exception as exc:
-                        st.error(f"Retrieval failed: {exc}")
-
-            if st.session_state.get("rag_last_retrieval"):
-                st.markdown("#### Retrieved source passages")
-                for rank, document in enumerate(st.session_state["rag_last_retrieval"], start=1):
-                    metadata = document.metadata
-                    source = metadata.get("source", metadata.get("filename", "Uploaded document"))
-                    page = metadata.get("page")
-                    unit_type = metadata.get("unit_type", "content")
-                    heading = f"Result {rank} · {source}"
-                    if page is not None:
-                        heading += f" · Page {page}"
-                    heading += f" · {unit_type.title()}"
-                    with st.expander(heading, expanded=(rank == 1)):
-                        st.write(document.page_content)
-                        st.caption(
-                            "Metadata: " + ", ".join(
-                                f"{key}={value}"
-                                for key, value in metadata.items()
-                                if key not in {"table_data"} and value is not None
+    
+                    if all_units:
+                        try:
+                            with st.spinner("Preparing LangChain documents, creating embeddings and saving FAISS index..."):
+                                langchain_docs = build_langchain_documents(all_units)
+                                vector_store = create_faiss_vector_store(all_units)
+                                index_metadata = save_faiss_index(vector_store)
+                            st.session_state["rag_vector_store"] = vector_store
+                            st.session_state["rag_index_persisted"] = True
+                            st.session_state["rag_indexed_document_count"] = len(st.session_state.get("rag_source_documents", {}))
+                            st.session_state["rag_indexed_unit_count"] = len(all_units)
+                            st.session_state["rag_indexed_chunk_count"] = len(langchain_docs)
+                            st.success(f"FAISS index created and saved to PostgreSQL: {len(langchain_docs)} chunks · {index_metadata['size_bytes']:,} bytes.")
+                        except Exception as exc:
+                            st.error(f"Indexing or persistence failed: {exc}")
+                    else:
+                        st.warning("No saved text or table assets are available. Upload and extract a manual first.")
+    
+                if "rag_vector_store" in st.session_state:
+                    st.success(
+                        f"A FAISS index is available with "
+                        f"{st.session_state.get('rag_indexed_chunk_count', 0)} chunks."
+                    )
+    
+            if "rag_vector_store" in st.session_state:
+                st.markdown("### Test semantic retrieval")
+                st.caption(
+                    "Enter a question or technical phrase. LangChain will retrieve the "
+                    "closest matching text chunks and tables from the current FAISS index."
+                )
+                retrieval_question = st.text_input(
+                    "Search the indexed knowledge base",
+                    placeholder="e.g. What are the connector pin assignments?",
+                    key="rag_retrieval_question",
+                )
+                if st.button("Retrieve relevant passages", key="run_semantic_retrieval"):
+                    if not retrieval_question.strip():
+                        st.warning("Enter a question or search phrase first.")
+                    else:
+                        try:
+                            with st.spinner("Searching the FAISS index..."):
+                                matches = retrieve_similar_documents(
+                                    st.session_state["rag_vector_store"],
+                                    retrieval_question,
+                                )
+                            st.session_state["rag_last_retrieval"] = matches
+                            st.session_state["rag_last_retrieval_query"] = retrieval_question
+                        except Exception as exc:
+                            st.error(f"Retrieval failed: {exc}")
+    
+                if st.session_state.get("rag_last_retrieval"):
+                    st.markdown("#### Retrieved source passages")
+                    for rank, document in enumerate(st.session_state["rag_last_retrieval"], start=1):
+                        metadata = document.metadata
+                        source = metadata.get("source", metadata.get("filename", "Uploaded document"))
+                        page = metadata.get("page")
+                        unit_type = metadata.get("unit_type", "content")
+                        heading = f"Result {rank} · {source}"
+                        if page is not None:
+                            heading += f" · Page {page}"
+                        heading += f" · {unit_type.title()}"
+                        with st.expander(heading, expanded=(rank == 1)):
+                            st.write(document.page_content)
+                            st.caption(
+                                "Metadata: " + ", ".join(
+                                    f"{key}={value}"
+                                    for key, value in metadata.items()
+                                    if key not in {"table_data"} and value is not None
+                                )
                             )
-                        )
-
+    
 
 
     st.info(
