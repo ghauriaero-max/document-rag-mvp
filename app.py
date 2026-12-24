@@ -309,148 +309,6 @@ if not st.session_state["authenticated_user"]:
 st.markdown(
     """
     <style>
-      /* First concept: warm ivory enterprise dashboard with navy product rail */
-      .stApp {
-        background:
-          radial-gradient(ellipse at 88% 5%,rgba(26,163,160,.055),transparent 30%),
-          #f7f5f0 !important;
-      }
-      [data-testid="stHeader"] {
-        background:rgba(250,249,246,.92) !important;
-        border-bottom:1px solid #e9e5dc;
-      }
-      .block-container {
-        max-width:1500px !important;
-        padding:1.45rem clamp(1.15rem,2.2vw,2.4rem) 3rem !important;
-      }
-      [data-testid="stSidebar"] {
-        background:linear-gradient(180deg,#0c2038 0%,#102d49 68%,#0c3e4a 100%) !important;
-        border-right:1px solid #183a54;
-      }
-      [data-testid="stSidebar"] [data-testid="stImage"] img { border-radius:0 !important; }
-      [data-testid="stSidebar"] .side-label { color:#8eacbf !important; }
-      .topline { display:none; }
-      /* Top-level app navigation is the first visual element */
-      div[data-baseweb="tab-list"] {
-        width:100%;
-        display:flex;
-        gap:.45rem;
-        padding:.42rem;
-        margin:0 0 1.35rem;
-        border:1px solid #e5e1d8;
-        border-radius:13px;
-        background:rgba(255,255,255,.86);
-        box-shadow:0 5px 18px rgba(28,43,55,.055);
-      }
-      button[data-baseweb="tab"] {
-        min-height:48px;
-        padding:.72rem 1.2rem;
-        border-radius:9px;
-        color:#526579;
-        font-size:.9rem;
-        font-weight:750;
-      }
-      button[data-baseweb="tab"][aria-selected="true"] {
-        color:#fff !important;
-        background:linear-gradient(110deg,#102b45,#174b5d);
-        box-shadow:0 4px 12px rgba(16,43,69,.18);
-      }
-      /* Editorial welcome panel with a document-search illustration */
-      .hero-panel {
-        min-height:238px;
-        display:flex;
-        align-items:center;
-        justify-content:space-between;
-        gap:2rem;
-        overflow:hidden;
-        position:relative;
-        margin:0 0 1.35rem;
-        padding:1.8rem 2rem;
-        border:1px solid #e8e4da;
-        border-radius:19px;
-        background:linear-gradient(110deg,#fffefa 0%,#fbfaf6 65%,#edf8f5 100%);
-        box-shadow:0 9px 26px rgba(36,48,57,.055);
-      }
-      .hero-content { position:relative;z-index:2;max-width:66%; }
-      .hero-eyebrow {
-        color:#07878b;font-size:.67rem;font-weight:850;letter-spacing:.19em;
-        margin-bottom:.7rem;
-      }
-      .hero-title {
-        color:#10263e !important;font-size:2.35rem;font-weight:850;
-        letter-spacing:-.055em;line-height:1.08;
-      }
-      .hero-copy {
-        color:#455b6e;font-size:.96rem;line-height:1.6;
-        max-width:670px;margin-top:.7rem;
-      }
-      .hero-pills { display:flex;flex-wrap:wrap;gap:.55rem;margin-top:1.05rem; }
-      .hero-pills span {
-        display:inline-flex;align-items:center;padding:.48rem .68rem;
-        border:1px solid #dce5e4;border-radius:8px;background:#fff;
-        color:#26485b;font-size:.72rem;font-weight:750;
-      }
-      .hero-art {
-        position:relative;flex:0 0 29%;height:190px;min-width:205px;
-        display:flex;align-items:center;justify-content:center;
-      }
-      .hero-orbit {
-        position:absolute;width:190px;height:155px;border-radius:50%;
-        background:radial-gradient(ellipse,rgba(67,205,190,.22),rgba(67,205,190,.04) 68%,transparent 70%);
-        border:1px solid rgba(49,179,171,.22);transform:rotate(-13deg);
-      }
-      .hero-doc {
-        position:absolute;width:104px;height:136px;border:1px solid #c8d9df;
-        border-radius:9px;background:linear-gradient(150deg,#fff,#eef5f8);
-        box-shadow:0 12px 24px rgba(31,70,87,.12);padding:15px 12px;
-      }
-      .hero-doc-back { transform:translate(-31px,5px) rotate(-9deg);opacity:.8; }
-      .hero-doc-front { transform:translate(20px,-2px) rotate(7deg); }
-      .hero-doc b {
-        display:inline-block;background:#e94f48;color:#fff;border-radius:4px;
-        padding:3px 6px;font-size:9px;letter-spacing:.04em;margin-bottom:12px;
-      }
-      .hero-doc i {
-        display:block;height:4px;border-radius:4px;background:#c8d9e1;
-        margin:7px 0;width:100%;
-      }
-      .hero-doc i:nth-of-type(2) { width:76%; }
-      .hero-doc i:nth-of-type(3) { width:88%; }
-      .hero-doc em { display:block;color:#168b91;font-size:23px;font-style:normal;margin-top:8px; }
-      .hero-search {
-        position:absolute;right:7px;bottom:12px;width:48px;height:48px;
-        display:flex;align-items:center;justify-content:center;border-radius:15px;
-        background:linear-gradient(145deg,#0b9e9a,#087b91);color:#fff;
-        font-size:32px;box-shadow:0 9px 22px rgba(8,126,137,.25);
-      }
-      .shortcut-card { min-height:155px; }
-      .shortcut-card .feature-icon { width:42px;height:42px;font-size:1.2rem;border-radius:13px; }
-      .overview-panel { min-height:185px; }
-      .panel-heading { display:flex;align-items:center;gap:.7rem;margin-bottom:.75rem; }
-      .panel-heading .feature-icon { margin:0;flex:0 0 36px; }
-      .panel-heading .surface-title { margin:0; }
-      .panel-tags { display:flex;flex-wrap:wrap;gap:.4rem;margin-top:1rem; }
-      .panel-tags span {
-        padding:.3rem .55rem;border:1px solid #e0e8e5;border-radius:6px;
-        background:#f7faf8;color:#587080;font-size:.68rem;font-weight:750;
-      }
-      .panel-status { display:flex;align-items:center;gap:.45rem;margin-top:1rem;color:#16796e;font-size:.72rem;font-weight:750; }
-      .status-dot { width:7px;height:7px;border-radius:50%;background:#18a58e;box-shadow:0 0 0 3px #18a58e20; }
-      .section-kicker { color:#087f83; }
-      div[data-testid="stMetric"],.surface {
-        background:#fffdfa;border-color:#e8e4dc;
-        box-shadow:0 5px 18px rgba(35,48,57,.045);
-      }
-      .surface:hover { border-color:#c8ddda; }
-      @media(max-width:800px) {
-        .block-container { padding:1rem .8rem 2rem !important; }
-        .hero-panel { min-height:0;padding:1.3rem; }
-        .hero-content { max-width:100%; }
-        .hero-title { font-size:1.85rem; }
-        .hero-art { display:none; }
-        div[data-baseweb="tab-list"] { overflow-x:auto; }
-        button[data-baseweb="tab"] { flex:0 0 auto;padding:.62rem .78rem;font-size:.8rem; }
-      }
       /* Refined enterprise canvas and page rhythm */
       .stApp {
         background:
@@ -664,52 +522,56 @@ with st.sidebar:
     st.markdown('<div class="side-foot">MVP DEVELOPMENT<br/>Cloud workspace · Streamlit</div>', unsafe_allow_html=True)
 
 
+st.markdown(
+    '<div class="topline"><div class="eyebrow">M2AI &nbsp; / &nbsp; KNOWLEDGE WORKSPACE</div>'
+    '<div class="live-chip"><span class="live-dot"></span> DEVELOPMENT BUILD</div></div>',
+    unsafe_allow_html=True,
+)
+brand_col, title_col = st.columns([1, 4], vertical_alignment="center")
+with brand_col:
+    if LOGO_PATH.exists():
+        st.image(str(LOGO_PATH), width=150)
+with title_col:
+    st.title("Document Intelligence")
+st.markdown(
+    '<div style="color:#718096;font-size:.98rem;max-width:790px;margin-top:-.35rem;">'
+    'A focused workspace for transforming technical documentation into structured, searchable knowledge.</div>',
+    unsafe_allow_html=True,
+)
+st.markdown(
+    '<div class="hero-panel"><div class="hero-title">Make every technical document usable knowledge.</div>'
+    '<div class="hero-copy">Ingest engineering manuals, inspect extracted text, tables and diagrams, '
+    'then prepare high-quality content for semantic retrieval and grounded question answering.</div>'
+    '<div class="hero-meta">PDF &nbsp;·&nbsp; DOCX &nbsp;·&nbsp; LANGCHAIN &nbsp;·&nbsp; FAISS</div></div>',
+    unsafe_allow_html=True,
+)
+
 about_tab, documents_tab, settings_tab = st.tabs(
     ["ℹ️  About", "📁  Document workspace", "⚙️  Settings"]
 )
 
-st.markdown(
-    '<div class="hero-panel"><div class="hero-content">'
-    '<div class="hero-eyebrow">DOCUMENT INTELLIGENCE PLATFORM</div>'
-    '<div class="hero-title">Welcome to M2AI</div>'
-    '<div class="hero-copy">A secure workspace to ingest, organize and prepare technical manuals '
-    'for intelligent search and grounded question answering.</div>'
-    '<div class="hero-pills"><span>▤ &nbsp; PDF / DOCX</span><span>⌘ &nbsp; LangChain + FAISS</span><span>◈ &nbsp; Text · Tables · Images</span></div>'
-    '</div><div class="hero-art" aria-hidden="true"><div class="hero-orbit"></div>'
-    '<div class="hero-doc hero-doc-back"><i></i><i></i><i></i></div>'
-    '<div class="hero-doc hero-doc-front"><b>PDF</b><i></i><i></i><i></i><em>◈</em></div>'
-    '<div class="hero-search">⌕</div></div></div>',
-    unsafe_allow_html=True,
-)
-
 with about_tab:
-    st.markdown('<div class="section-kicker">WORKSPACE OVERVIEW</div>', unsafe_allow_html=True)
-    st.subheader("Your document intelligence workspace")
-    st.markdown('<div class="section-intro">A unified environment for technical-document ingestion, content inspection and semantic indexing.</div>', unsafe_allow_html=True)
-
-    m1, m2, m3, m4 = st.columns(4)
-    m1.metric("Supported formats", "PDF · DOCX")
-    m2.metric("Content types", "Text · Tables")
-    m3.metric("Visual assets", "Images · Diagrams")
-    m4.metric("Indexed chunks", f"{st.session_state.get('rag_indexed_chunk_count', 0):,}")
-
-    st.markdown("### Workflow shortcuts")
-    w1, w2, w3, w4 = st.columns(4)
+    st.markdown('<div class="section-kicker">ABOUT M2AI</div>', unsafe_allow_html=True)
+    st.subheader("About the workspace")
+    st.markdown('<div class="section-intro">Your current document processing and indexing environment.</div>', unsafe_allow_html=True)
+    m1, m2, m3 = st.columns(3)
+    m1.metric("Documents in session", "—", help="Persistent document tracking is planned for a later milestone.")
+    m2.metric("Indexed chunks", str(st.session_state.get("rag_indexed_chunk_count", 0)))
+    m3.metric("Questions answered", "—", help="RAG question answering is not yet connected.")
+    st.markdown("### Processing workflow")
+    w1, w2, w3 = st.columns(3)
     with w1:
-        st.markdown('<div class="surface shortcut-card"><div class="feature-icon">⇧</div><div class="surface-title">Ingest documents</div><div class="surface-copy">Upload PDF and DOCX technical manuals.</div></div>', unsafe_allow_html=True)
+        st.markdown('<div class="surface"><div class="workflow-index">01</div><div class="surface-title">Ingest documents</div><div class="surface-copy">Upload PDF and DOCX technical manuals into the current session.</div></div>', unsafe_allow_html=True)
     with w2:
-        st.markdown('<div class="surface shortcut-card"><div class="feature-icon">▦</div><div class="surface-title">Inspect tables</div><div class="surface-copy">Review extracted structured data.</div></div>', unsafe_allow_html=True)
+        st.markdown('<div class="surface"><div class="workflow-index">02</div><div class="surface-title">Inspect content</div><div class="surface-copy">Review extracted text, structured tables, embedded images and vector candidates.</div></div>', unsafe_allow_html=True)
     with w3:
-        st.markdown('<div class="surface shortcut-card"><div class="feature-icon">▧</div><div class="surface-title">Review diagrams</div><div class="surface-copy">Inspect original figures and image candidates.</div></div>', unsafe_allow_html=True)
-    with w4:
-        st.markdown('<div class="surface shortcut-card"><div class="feature-icon">⌘</div><div class="surface-title">Build vector index</div><div class="surface-copy">Prepare LangChain documents and FAISS vectors.</div></div>', unsafe_allow_html=True)
-
+        st.markdown('<div class="surface"><div class="workflow-index">03</div><div class="surface-title">Prepare retrieval</div><div class="surface-copy">Create LangChain documents, embeddings and a FAISS vector index.</div></div>', unsafe_allow_html=True)
     st.markdown("### Platform capabilities")
-    p1, p2 = st.columns([1.35, 1])
+    p1, p2 = st.columns(2)
     with p1:
-        st.markdown('<div class="surface overview-panel"><div class="panel-heading"><span class="feature-icon">▤</span><span class="surface-title">Document intelligence</span></div><div class="surface-copy">PDF/DOCX extraction with table preservation, image and diagram candidate review, and source-aware content preparation.</div><div class="panel-tags"><span>PDF / DOCX</span><span>Tables</span><span>Images</span></div></div>', unsafe_allow_html=True)
+        st.markdown('<div class="surface"><div class="feature-icon">▤</div><div class="surface-title">Document intelligence</div><div class="surface-copy">PDF/DOCX extraction with table preservation and image/diagram candidate review.</div></div>', unsafe_allow_html=True)
     with p2:
-        st.markdown('<div class="surface overview-panel"><div class="panel-heading"><span class="feature-icon">⌘</span><span class="surface-title">Semantic search foundation</span></div><div class="surface-copy">LangChain chunking, OpenAI embeddings and FAISS indexing are implemented. Persistent indexing and RAG chat remain future milestones.</div><div class="panel-status"><span class="status-dot"></span> Indexing foundation available</div></div>', unsafe_allow_html=True)
+        st.markdown('<div class="surface"><div class="feature-icon">⌘</div><div class="surface-title">Semantic search foundation</div><div class="surface-copy">LangChain chunking, OpenAI embeddings and FAISS indexing are implemented. Persistent indexing and RAG chat are upcoming.</div></div>', unsafe_allow_html=True)
 
 with documents_tab:
     render_upload_section()
