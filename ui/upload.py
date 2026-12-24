@@ -274,11 +274,17 @@ def render_upload_section() -> None:
             col3.metric("Raster images", len(raster_images))
             col4.metric("Vector regions", len(vector_diagrams))
             col5.metric("Total text/table units", len(units))
-            st.caption(
-                ("Persistent PostgreSQL registry · " if storage_configured() else "Session-only asset registry · ")
-                + f"{asset_counts['text']} text · {asset_counts['tables']} tables · "
-                + f"{asset_counts['images']} original images/diagrams"
+            registry_label = (
+                "Persistent PostgreSQL registry"
+                if storage_configured()
+                else "Session-only asset registry"
             )
+            registry_summary = (
+                f"{asset_counts['text']} text · "
+                f"{asset_counts['tables']} tables · "
+                f"{asset_counts['images']} original images/diagrams"
+            )
+            st.caption(f"{registry_label} · {registry_summary}")
 
             if not units and not images:
                 st.warning(
