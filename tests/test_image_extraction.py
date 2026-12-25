@@ -86,6 +86,7 @@ def make_pdf_with_vector_diagram() -> bytes:
     page.draw_line(fitz.Point(240, 115), fitz.Point(260, 115), color=(0, 0, 0), width=1)
     page.insert_text(fitz.Point(95, 150), "RADIO A")
     page.insert_text(fitz.Point(315, 150), "RADIO B")
+    page.insert_text(fitz.Point(90, 210), "Figure 8 SC4400 AUX Pinout Diagram (Cable Side)")
     document.save(stream)
     document.close()
     return stream.getvalue()
@@ -101,6 +102,9 @@ def test_pdf_vector_diagram_is_rendered_as_png_region():
     assert diagrams[0].metadata["pages"] == [1]
     assert diagrams[0].metadata["extractor"] == "pymupdf_vector_region"
     assert diagrams[0].metadata["drawing_count"] >= 5
+    assert diagrams[0].metadata["figure_caption"] == "Figure 8 SC4400 AUX Pinout Diagram (Cable Side)"
+    assert diagrams[0].metadata["figure_label"] == "Figure 8"
+    assert "RADIO A" in diagrams[0].metadata["nearby_text"]
     assert diagrams[0].content.startswith(bytes.fromhex("89504e470d0a1a0a"))
 
 

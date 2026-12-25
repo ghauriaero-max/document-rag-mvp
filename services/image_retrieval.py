@@ -76,9 +76,10 @@ _IMAGE_SYNONYMS: dict[str, tuple[str, ...]] = {
 
 def _image_query_terms(query: str) -> tuple[set[str], set[str]]:
     """Return core query terms and a small set of domain-specific expansions."""
-    core_terms = _query_terms(query)
+    # Keep literal user concepts separate from synonym expansion. These
+    # core terms are the relevance gate; synonyms only broaden BM25 ranking.
     core_terms = {
-        term for term in core_terms
+        term for term in _tokens(query)
         if term not in _IMAGE_QUERY_STOPWORDS and term.strip()
     }
     normalized = " ".join(_tokens(query))
@@ -138,14 +139,104 @@ def _image_search_text(metadata: dict[str, Any]) -> str:
 
 
 def _primary_image_text(metadata: dict[str, Any]) -> str:
-    """Fields most likely to identify what a figure actually depicts."""
+    """High-signal fields that describe the figure itself, not nearby page prose."""
     return " ".join(
         _metadata_text(metadata.get(key, ""))
         for key in (
             "description", "visual_summary", "caption", "figure_label",
-            "figure_title", "figure_caption", "title", "keywords",
+            "figure_title", "figure_caption", "title", "alt_text",
+            "keywords", "labels", "ocr_text",
         )
         if metadata.get(key) is not None
+    )
+
+
+# A specific query must be supported by the figure's own description/caption/OCR.
+# Nearby page prose is deliberately excluded: it often describes adjacent text,
+# tables, or other figures and was the source of false-positive image matches.
+_IMAGE_INTENT_ALIASES: dict[str, tuple[tuple[str, ...], ...]] = {
+    "connector": (("connector",), ("plug",), ("socket",), ("receptacle",)),
+    "interface": (
+        ("interface",), ("mating", "face"), ("connector", "face"),
+        ("pinout",), ("pin", "configuration"), ("pin", "arrangement"),
+        ("contact", "arrangement"), ("contact", "layout"),
+    ),
+    "pinout": (
+        ("pinout",), ("pin", "assignment"), ("pin", "configuration"),
+        ("pin", "layout"), ("contact", "arrangement"),
+        ("contact", "layout"), ("terminal", "assignment"),
+    ),
+    "sc4400": (("sc4400",), ("streamcaster", "4400")),
+    "sc4200": (("sc4200",), ("streamcaster", "4200")),
+    "sc3822": (("sc3822",), ("streamcaster", "3822")),
+    "sc3500": (("sc3500",), ("streamcaster", "3500")),
+    "sc3800": (("sc3800",), ("streamcaster", "3800")),
+    "enclosure": (("enclosure",), ("ruggedized", "enclosure"), ("radio", "front", "panel")),
+    "mechanical": (("mechanical",), ("mounting", "pattern"), ("enclosure", "drawing")),
+    "dimensions": (("dimensions",), ("mechanical", "drawing"), ("mounting", "pattern")),
+    "network": (("network",), ("networking",), ("network", "topology"), ("routing", "path"), ("node", "link")),
+    "topology": (("topology",), ("network", "topology")),
+    "routing": (("routing",), ("routing", "path"), ("network", "path")),
+    "spectrum": (("spectrum",), ("spectrum", "scan")),
+    "diagnostics": (("diagnostics",), ("node", "diagnostics")),
+    "map": (("map",), ("map", "overlay")),
+    "backbone": (("backbone",), ("lan", "backbone"), ("wan", "backbone")),
+}
+
+
+def _query_requirements_met(core_terms: set[str], primary_text: str) -> bool:
+    """Apply strict gates to pinouts/interfaces and a coverage threshold otherwise."""
+    primary_tokens = set(_tokens(primary_text))
+    if not core_terms or not primary_tokens:
+        return False
+
+    def has_alias(term: str) -> bool:
+        aliases = _IMAGE_INTENT_ALIASES.get(term, ())
+        return term in primary_tokens or any(
+            set(alias).issubset(primary_tokens) for alias in aliases
+        )
+
+    # Pinout requests are high precision: the figure itself must identify the
+    # pin arrangement, and every requested model/port qualifier must be present.
+    pinout_request = bool(
+        core_terms.intersection({"pinout", "pinouts"})
+        or {"pin", "assignment"}.issubset(core_terms)
+        or {"terminal", "assignment"}.issubset(core_terms)
+    )
+    if pinout_request:
+        required_terms = core_terms - {
+            "pinout", "pinouts", "pin", "assignment", "terminal"
+        }
+        if not all(
+            term in primary_tokens or has_alias(term)
+            for term in required_terms
+        ):
+            return False
+        return has_alias("pinout")
+
+    # Connector-interface wording is also a specific visual intent.
+    if {"connector", "interface"}.issubset(core_terms):
+        return has_alias("connector") and has_alias("interface")
+
+    # For other image questions, require meaningful coverage from the figure's
+    # own caption/description. Numeric values and secondary qualifiers may be
+    # present in nearby text or a table, so requiring every query token would
+    # incorrectly suppress an otherwise clearly matching figure.
+    matched = {
+        term for term in core_terms
+        if term in primary_tokens or has_alias(term)
+    }
+    minimum_matches = min(2, len(core_terms))
+    return len(matched) >= minimum_matches
+
+
+def is_pinout_query(query: str) -> bool:
+    """Identify pinout/terminal-assignment requests that should return one best figure."""
+    tokens = set(_tokens(query))
+    return bool(
+        tokens.intersection({"pinout", "pinouts"})
+        or {"pin", "assignment"}.issubset(tokens)
+        or {"terminal", "assignment"}.issubset(tokens)
     )
 
 
@@ -211,7 +302,7 @@ def _image_result(
 
 
 class LexicalImageRetriever:
-    """BM25 search over descriptions, captions, labels, and nearby page context."""
+    """BM25 search over figure-level descriptions, captions, labels, and OCR."""
 
     backend_name = "lexical_bm25"
 
@@ -234,10 +325,14 @@ class LexicalImageRetriever:
         corpus: list[list[str]] = []
         for asset_id, item in image_assets.items():
             metadata = dict(item.get("metadata") or {})
-            text = _image_search_text(metadata)
-            if text:
-                candidates.append((asset_id, item, metadata))
-                corpus.append(_tokens(text))
+            # Rank against text that identifies the image itself. Do not allow
+            # nearby page prose, section headings, or source names to make an
+            # unrelated image look relevant to a specific pinout request.
+            primary_text = _primary_image_text(metadata)
+            if not primary_text or not _query_requirements_met(core_terms, primary_text):
+                continue
+            candidates.append((asset_id, item, metadata))
+            corpus.append(_tokens(primary_text))
 
         scores = _bm25_scores(corpus, query_terms)
         ranked: list[dict[str, Any]] = []
@@ -246,12 +341,8 @@ class LexicalImageRetriever:
             if not matched or score <= 0:
                 continue
 
-            # Give a modest preference to matches in figure descriptions,
-            # captions and labels over incidental mentions in page context.
-            primary_matches = core_terms.intersection(_tokens(_primary_image_text(metadata)))
-            adjusted_score = score + (0.25 * len(primary_matches))
             result = _image_result(
-                asset_id, item, adjusted_score, self.backend_name, sorted(matched)
+                asset_id, item, score, self.backend_name, sorted(matched)
             )
             ranked.append(result)
 

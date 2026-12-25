@@ -115,3 +115,30 @@ def test_image_evidence_is_not_dropped_when_text_results_fill_the_limit():
     image_result = next(item for item in results if item["method"] == "image-BM25")
     assert image_result["image_content"] == b"original-connector-diagram"
     assert image_result["metadata"]["unit_type"] == "image"
+
+def test_pinout_question_returns_at_most_two_relevant_image_candidates():
+    registry = _registry()
+    for asset_id, page, description in (
+        ("aux-pinout-a", 4, "AUX connector pinout diagram with numbered pin assignments."),
+        ("aux-pinout-b", 5, "AUX port pin configuration and contact arrangement."),
+    ):
+        registry["images"][asset_id] = {
+            "content": f"original:{asset_id}".encode(),
+            "image_format": "png",
+            "metadata": {
+                "source": "radio_manual.pdf",
+                "pages": [page],
+                "caption": "AUX pinout",
+                "description": description,
+                "extractor": "pymupdf",
+            },
+        }
+
+    results = retrieve_chat_evidence(registry, "Show me the AUX pinout", limit=5)
+    image_results = [item for item in results if item["method"] == "image-BM25"]
+
+    assert len(image_results) == 2
+    assert {item["image_content"] for item in image_results} == {
+        b"original:aux-pinout-a",
+        b"original:aux-pinout-b",
+    }
