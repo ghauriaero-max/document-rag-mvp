@@ -200,11 +200,18 @@ def _group_vector_drawing_bounds(
         except (TypeError, ValueError, OverflowError):
             continue
         coordinates = (rect.x0, rect.y0, rect.x1, rect.y1)
-        if (
-            not all(math.isfinite(value) for value in coordinates)
-            or rect.width <= 0
-            or rect.height <= 0
-        ):
+        if not all(math.isfinite(value) for value in coordinates):
+            continue
+        # PDF line drawings have zero width or height by definition. Retain
+        # them as thin bounds so they can connect neighbouring diagram shapes.
+        epsilon = 0.5
+        if rect.width <= 0 and rect.height > 0:
+            rect.x0 -= epsilon / 2
+            rect.x1 += epsilon / 2
+        if rect.height <= 0 and rect.width > 0:
+            rect.y0 -= epsilon / 2
+            rect.y1 += epsilon / 2
+        if rect.width <= 0 or rect.height <= 0:
             continue
         candidates.append((rect, 1))
 
