@@ -3,7 +3,7 @@ import streamlit as st
 
 from services.asset_store import get_registry
 from services.keyword_search import search_keyword_assets
-from services.persistence import load_registry_items, storage_configured
+from services.session_cache import restore_workspace
 
 
 def render_keyword_search() -> None:
@@ -17,22 +17,13 @@ def render_keyword_search() -> None:
         unsafe_allow_html=True,
     )
 
-    # The user may open this tab before visiting Document workspace. Restore
-    # durable assets here too, so the search tab works independently.
-    if storage_configured() and not st.session_state.get("rag_assets_restored"):
-        try:
-            durable = load_registry_items()
-            registry = get_registry(st.session_state)
-            for collection in ("text", "tables", "images"):
-                for asset_id, item in durable[collection].items():
-                    registry[collection].setdefault(asset_id, item)
-            st.session_state["rag_assets_restored"] = True
-            st.caption(
-                f"Loaded {sum(len(items) for items in durable.values())} saved asset(s) "
-                "from persistent storage."
-            )
-        except Exception as exc:
-            st.error(f"Could not restore saved assets: {exc}")
+    # Restore only when the shared per-session cache is stale or empty.
+    try:
+        restore_summary = restore_workspace(st.session_state)
+        if restore_summary["assets_restored"]:
+            st.caption(f"Loaded {restore_summary['asset_count']} saved asset(s) from persistent storage.")
+    except Exception as exc:
+        st.error(f"Could not restore saved assets: {exc}")
 
     with st.container(border=True):
         st.caption("BM25 keyword search · No API required")
