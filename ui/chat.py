@@ -4,31 +4,14 @@ import streamlit as st
 from config import settings
 from services.asset_store import get_registry
 from services.chat import answer_with_rag
-from services.persistence import load_registry_items, storage_configured
+from services.session_cache import restore_workspace, restore_faiss_index
 
 
 def _restore_chat_assets() -> None:
-    if storage_configured() and not st.session_state.get("rag_assets_restored"):
-        durable = load_registry_items()
-        registry = get_registry(st.session_state)
-        for collection in ("text", "tables", "images"):
-            for asset_id, item in durable[collection].items():
-                registry[collection].setdefault(asset_id, item)
-        st.session_state["rag_assets_restored"] = True
-
-    if (
-        storage_configured()
-        and settings.openai_api_key
-        and "rag_vector_store" not in st.session_state
-    ):
-        try:
-            from services.indexing import load_faiss_index
-            restored = load_faiss_index()
-            if restored is not None:
-                st.session_state["rag_vector_store"] = restored
-                st.session_state["rag_indexed_chunk_count"] = len(restored.docstore._dict)
-        except Exception as exc:
-            st.session_state["rag_chat_index_warning"] = str(exc)
+    # Shared session caches keep Chat, Workspace, and retrieval sections from
+    # independently reloading the same PostgreSQL assets or FAISS index.
+    restore_workspace(st.session_state)
+    restore_faiss_index(st.session_state)
 
 
 def _chat_styles() -> None:
