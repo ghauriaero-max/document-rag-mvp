@@ -4,6 +4,7 @@ from dataclasses import dataclass, field
 from hashlib import sha256
 from io import BytesIO
 import math
+import re
 from typing import Any
 
 import fitz
