@@ -138,14 +138,57 @@ def _image_search_text(metadata: dict[str, Any]) -> str:
 
 
 def _primary_image_text(metadata: dict[str, Any]) -> str:
-    """Fields most likely to identify what a figure actually depicts."""
+    """High-signal fields that describe the figure itself, not nearby page prose."""
     return " ".join(
         _metadata_text(metadata.get(key, ""))
         for key in (
             "description", "visual_summary", "caption", "figure_label",
-            "figure_title", "figure_caption", "title", "keywords",
+            "figure_title", "figure_caption", "title", "alt_text",
+            "keywords", "labels", "ocr_text",
         )
         if metadata.get(key) is not None
+    )
+
+
+# A specific query must be supported by the figure's own description/caption/OCR.
+# Nearby page prose is deliberately excluded: it often describes adjacent text,
+# tables, or other figures and was the source of false-positive image matches.
+_IMAGE_INTENT_ALIASES: dict[str, tuple[tuple[str, ...], ...]] = {
+    "connector": (
+        ("connector",), ("plug",), ("socket",), ("receptacle",),
+    ),
+    "interface": (
+        ("interface",), ("mating", "face"), ("connector", "face"),
+        ("pinout",), ("pin", "configuration"),
+        ("contact", "arrangement"), ("contact", "layout"),
+    ),
+    "pinout": (
+        ("pinout",), ("pin", "assignment"), ("pin", "configuration"),
+        ("pin", "layout"), ("contact", "arrangement"),
+        ("contact", "layout"), ("terminal", "assignment"),
+    ),
+}
+
+
+def _query_requirements_met(core_terms: set[str], primary_text: str) -> bool:
+    """Require every meaningful query concept to occur in high-signal figure text."""
+    primary_tokens = set(_tokens(primary_text))
+    for term in core_terms:
+        if term in primary_tokens:
+            continue
+        aliases = _IMAGE_INTENT_ALIASES.get(term)
+        if not aliases or not any(set(alias).issubset(primary_tokens) for alias in aliases):
+            return False
+    return bool(core_terms)
+
+
+def is_pinout_query(query: str) -> bool:
+    """Identify pinout/terminal-assignment requests that should return one best figure."""
+    tokens = set(_tokens(query))
+    return bool(
+        tokens.intersection({"pinout", "pinouts"})
+        or {"pin", "assignment"}.issubset(tokens)
+        or {"terminal", "assignment"}.issubset(tokens)
     )
 
 
@@ -234,10 +277,14 @@ class LexicalImageRetriever:
         corpus: list[list[str]] = []
         for asset_id, item in image_assets.items():
             metadata = dict(item.get("metadata") or {})
-            text = _image_search_text(metadata)
-            if text:
-                candidates.append((asset_id, item, metadata))
-                corpus.append(_tokens(text))
+            # Rank against text that identifies the image itself. Do not allow
+            # nearby page prose, section headings, or source names to make an
+            # unrelated image look relevant to a specific pinout request.
+            primary_text = _primary_image_text(metadata)
+            if not primary_text or not _query_requirements_met(core_terms, primary_text):
+                continue
+            candidates.append((asset_id, item, metadata))
+            corpus.append(_tokens(primary_text))
 
         scores = _bm25_scores(corpus, query_terms)
         ranked: list[dict[str, Any]] = []
@@ -246,12 +293,8 @@ class LexicalImageRetriever:
             if not matched or score <= 0:
                 continue
 
-            # Give a modest preference to matches in figure descriptions,
-            # captions and labels over incidental mentions in page context.
-            primary_matches = core_terms.intersection(_tokens(_primary_image_text(metadata)))
-            adjusted_score = score + (0.25 * len(primary_matches))
             result = _image_result(
-                asset_id, item, adjusted_score, self.backend_name, sorted(matched)
+                asset_id, item, score, self.backend_name, sorted(matched)
             )
             ranked.append(result)
 
