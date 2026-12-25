@@ -154,7 +154,15 @@ def answer_with_rag(
         metadata = item["metadata"]
         location = (
             f"Page {metadata['page']}" if metadata.get("page") is not None
-            else ("Pages " + ", ".join(map(str, metadata["pages"])) if metadata.get("pages") else "Location not recorded")
+            else (
+                "Pages " + ", ".join(map(str, metadata["pages"]))
+                if metadata.get("pages")
+                else (
+                    "Image index " + ", ".join(map(str, metadata["image_indices"]))
+                    if metadata.get("image_indices")
+                    else "Location not recorded"
+                )
+            )
         )
         source = {
             "id": f"S{index}",
