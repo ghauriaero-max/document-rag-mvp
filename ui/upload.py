@@ -3,6 +3,7 @@
 import streamlit as st
 import fitz
 from hashlib import sha256
+from time import perf_counter
 
 from config import settings
 from services.extraction import extract_document
@@ -22,7 +23,6 @@ from services.image_extraction import (
     extract_document_images,
     extract_pdf_vector_diagrams,
     extract_standalone_image,
-    ExtractedImage,
 )
 from services.indexing import (
     build_langchain_documents,
@@ -366,6 +366,7 @@ def render_upload_section() -> None:
                         continue
 
                 try:
+                    extraction_started = perf_counter()
                     with st.status("Extracting document content...", expanded=True) as extraction_status:
                         st.write("Extracting text and structured tables...")
                         units = extract_document(uploaded_file.name, file_bytes)
@@ -394,6 +395,7 @@ def render_upload_section() -> None:
                             })
                         processed_in_session.add(document_id)
                         extraction_status.update(label="Text, tables, and raster images extracted", state="complete")
+                    st.caption(f"Ingestion completed in {perf_counter() - extraction_started:.1f} seconds.")
                 except Exception as exc:
                     st.error(
                         "The file passed basic validation but could not be parsed. "
