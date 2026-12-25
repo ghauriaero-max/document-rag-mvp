@@ -174,6 +174,7 @@ _IMAGE_INTENT_ALIASES: dict[str, tuple[tuple[str, ...], ...]] = {
     "enclosure": (("enclosure",), ("ruggedized", "enclosure"), ("radio", "front", "panel")),
     "mechanical": (("mechanical",), ("mounting", "pattern"), ("enclosure", "drawing")),
     "dimensions": (("dimensions",), ("mechanical", "drawing"), ("mounting", "pattern")),
+    "network": (("network",), ("networking",), ("network", "topology")),
     "topology": (("topology",), ("network", "topology")),
     "routing": (("routing",), ("routing", "path"), ("network", "path")),
     "spectrum": (("spectrum",), ("spectrum", "scan")),
