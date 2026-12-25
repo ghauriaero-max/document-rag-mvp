@@ -119,7 +119,7 @@ def _figure_caption_for_bounds(page: Any, bounds: fitz.Rect, max_gap: float = 15
             continue
         block_rect = fitz.Rect(block[:4])
         for line in block[4].splitlines():
-            match = re.search(r"\\bFigure\\s+\\d+\\b[^\\r\\n]*", line, re.IGNORECASE)
+            match = re.search(r"\bFigure\s+\d+\b[^\r\n]*", line, re.IGNORECASE)
             if not match:
                 continue
             caption = " ".join(match.group(0).split()).strip()
@@ -154,7 +154,7 @@ def _figure_caption_for_bounds(page: Any, bounds: fitz.Rect, max_gap: float = 15
 
 def _figure_label(caption: str) -> str:
     """Return the stable Figure N label from a caption, when present."""
-    match = re.search(r"\\bFigure\\s+\\d+\\b", caption, re.IGNORECASE)
+    match = re.search(r"\bFigure\s+\d+\b", caption, re.IGNORECASE)
     return match.group(0) if match else ""
 
 
