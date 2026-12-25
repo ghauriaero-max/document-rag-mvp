@@ -70,13 +70,13 @@ def create_faiss_vector_store(
     embedding_model: str | None = None,
 ) -> FAISS:
     """Embed prepared LangChain Documents and create an in-memory FAISS store."""
-    resolved_key = api_key or settings.openai_api_key
-    if not resolved_key:
-        raise ValueError("OpenAI API key is not configured.")
-
     documents = build_langchain_documents(units)
     if not documents:
         raise ValueError("No non-empty text or table units are available to index.")
+
+    resolved_key = api_key or settings.openai_api_key
+    if not resolved_key:
+        raise ValueError("OpenAI API key is not configured.")
 
     embeddings = OpenAIEmbeddings(
         model=embedding_model or settings.embedding_model,
