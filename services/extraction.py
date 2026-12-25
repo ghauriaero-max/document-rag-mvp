@@ -119,7 +119,7 @@ def _extract_pdf_page_tables(
     filename: str,
     page_number: int,
 ) -> list[ExtractedUnit]:
-    """Try pdfplumber first, then PyMuPDF table detection strategies."""
+    """Use pdfplumber first, with PyMuPDF table detection as a fallback."""
     candidates: list[tuple[str, list[list[Any]]]] = []
 
     try:
@@ -128,17 +128,21 @@ def _extract_pdf_page_tables(
     except Exception:
         pass
 
-    find_tables = getattr(fitz_page, "find_tables", None)
-    if callable(find_tables):
-        for strategy in ("lines", "text"):
-            try:
-                finder = find_tables(strategy=strategy)
-                for table in finder.tables:
-                    extracted = table.extract()
-                    if extracted:
-                        candidates.append((f"pymupdf_{strategy}", extracted))
-            except Exception:
-                continue
+    # pdfplumber is the primary extractor. PyMuPDF is a fallback only when
+    # pdfplumber returns no tables; running both can create noisy character-level
+    # false positives that are not equivalent to the original table.
+    if not any(rows for extractor, rows in candidates if extractor == "pdfplumber"):
+        find_tables = getattr(fitz_page, "find_tables", None)
+        if callable(find_tables):
+            for strategy in ("lines", "text"):
+                try:
+                    finder = find_tables(strategy=strategy)
+                    for table in finder.tables:
+                        extracted = table.extract()
+                        if extracted:
+                            candidates.append((f"pymupdf_{strategy}", extracted))
+                except Exception:
+                    continue
 
     units: list[ExtractedUnit] = []
     seen: set[str] = set()
