@@ -59,7 +59,7 @@ def test_incremental_index_embeds_only_new_chunks(monkeypatch):
 
     monkeypatch.setattr(indexing, "OpenAIEmbeddings", FakeEmbeddings)
     updated, stats = indexing.update_faiss_vector_store(
-        [original, additional], vector_store=store
+        [original, additional], vector_store=store, api_key="test-key"
     )
 
     assert updated is store
