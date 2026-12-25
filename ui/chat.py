@@ -54,15 +54,19 @@ def _render_sources(sources: list[dict]) -> None:
     if not sources:
         st.caption("No document sources were retrieved for this answer.")
         return
+    image_sources = [source for source in sources if source.get("image_content")]
+    if image_sources:
+        st.markdown("**Retrieved original diagram(s)**")
+        for source in image_sources:
+            st.image(
+                source["image_content"],
+                caption=f"[{source['id']}] Original image · {source['citation']}",
+                use_container_width=True,
+            )
+
     with st.expander(f"Sources & evidence · {len(sources)}", expanded=False):
         for source in sources:
             st.markdown(f"**[{source['id']}] {source['citation']}**")
-            if source.get("image_content"):
-                st.image(
-                    source["image_content"],
-                    caption="Original retrieved image · " + source["citation"],
-                    use_container_width=True,
-                )
             metadata = source.get("metadata", {})
             st.caption(
                 f"Retrieval: {source.get('method', '—')} · "

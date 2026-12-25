@@ -81,3 +81,37 @@ def test_chat_history_converts_only_supported_roles():
 
 def test_empty_query_returns_no_evidence():
     assert retrieve_chat_evidence(_registry(), "  ") == []
+
+
+def test_image_evidence_is_not_dropped_when_text_results_fill_the_limit():
+    registry = _registry()
+    registry["text"]["connector-text"] = {
+        "content": "Connector interface panel details and connector wiring.",
+        "metadata": {"source": "panel_manual.pdf", "page": 2, "unit_type": "text"},
+    }
+    registry["images"]["connector-image"] = {
+        "content": b"original-connector-diagram",
+        "image_format": "png",
+        "metadata": {
+            "source": "panel_manual.pdf",
+            "page": 3,
+            "caption": "Connector interface diagram",
+            "description": "Connector interface showing the mating face and pin layout.",
+            "unit_type": "image",
+        },
+    }
+
+    class FakeDocument:
+        page_content = "Connector interface text passage."
+        metadata = {"source": "panel_manual.pdf", "page": 10, "unit_type": "text"}
+
+    class FakeVectorStore:
+        def similarity_search(self, query, k):
+            return [FakeDocument(), FakeDocument(), FakeDocument()]
+
+    results = retrieve_chat_evidence(
+        registry, "connector interface", vector_store=FakeVectorStore(), limit=1
+    )
+    image_result = next(item for item in results if item["method"] == "image-BM25")
+    assert image_result["image_content"] == b"original-connector-diagram"
+    assert image_result["metadata"]["unit_type"] == "image"

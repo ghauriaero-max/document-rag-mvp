@@ -27,6 +27,7 @@ def retrieve_chat_evidence(
         return []
 
     evidence: list[dict[str, Any]] = []
+    image_evidence: list[dict[str, Any]] = []
     seen: set[tuple[str, str, str]] = set()
 
     def add(
@@ -37,17 +38,20 @@ def retrieve_chat_evidence(
         *,
         image_content: bytes | None = None,
         image_format: str | None = None,
+        target: list[dict[str, Any]] | None = None,
     ) -> None:
+        source = str(metadata.get("source") or metadata.get("filename") or "Unknown source")
         text = str(content or "").strip()
+        if not text and image_content:
+            text = f"Original image retrieved from {source}."
         if not text:
             return
-        source = str(metadata.get("source") or metadata.get("filename") or "Unknown source")
         page = str(metadata.get("page", metadata.get("pages", "")))
         key = (source.casefold(), page, text[:180].casefold())
         if key in seen:
             return
         seen.add(key)
-        evidence.append({
+        (target if target is not None else evidence).append({
             "content": text,
             "metadata": dict(metadata),
             "source": source,
@@ -88,9 +92,12 @@ def retrieve_chat_evidence(
             result.get("score"),
             image_content=result.get("content"),
             image_format=result.get("image_format"),
+            target=image_evidence,
         )
 
-    return evidence[: max(top_k * 2, top_k)]
+    # Keep image matches in a separate quota. Otherwise semantic/text results
+    # can fill the global evidence limit and silently discard the actual figures.
+    return evidence[: max(top_k * 2, top_k)] + image_evidence[:top_k]
 
 
 def _history_messages(history: list[dict[str, str]], max_turns: int = 8) -> list[Any]:
