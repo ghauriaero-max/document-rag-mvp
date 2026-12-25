@@ -61,7 +61,7 @@ def save_asset(
     image_format: str | None = None,
 ) -> None:
     """Insert or update one asset record; safe to retry for the same asset ID."""
-    if collection not in {"text", "tables", "images", "documents", "indexes"}:
+    if collection not in {"text", "tables", "images", "documents", "indexes", "processing"}:
         raise ValueError("Unknown asset collection.")
     factory = _sessions()
     record = StoredAsset(
@@ -77,19 +77,59 @@ def save_asset(
         session.commit()
 
 
-def save_registry_item(collection: str, item: dict[str, Any]) -> None:
-    """Persist one item from the independent in-memory asset registry."""
-    metadata = dict(item.get("metadata", {}))
-    if collection == "tables" and item.get("table_data") is not None:
-        metadata["table_data"] = item["table_data"]
-    save_asset(
-        collection,
-        item["asset_id"],
-        metadata,
-        text_content=item.get("content") if collection in {"text", "tables"} else None,
-        binary_content=item.get("content") if collection == "images" else None,
-        image_format=item.get("image_format"),
+def save_registry_items(collection: str, items: list[dict[str, Any]]) -> None:
+    """Persist a collection of extracted assets in one database transaction."""
+    if collection not in {"text", "tables", "images"}:
+        raise ValueError("Unknown registry collection.")
+    if not items:
+        return
+    values = []
+    for item in items:
+        metadata = dict(item.get("metadata", {}))
+        if collection == "tables" and item.get("table_data") is not None:
+            metadata["table_data"] = item["table_data"]
+        values.append({
+            "asset_id": item["asset_id"],
+            "collection": collection,
+            "metadata_json": json.dumps(metadata, ensure_ascii=False, default=str),
+            "text_content": item.get("content") if collection in {"text", "tables"} else None,
+            "binary_content": item.get("content") if collection == "images" else None,
+            "image_format": item.get("image_format"),
+        })
+    factory = _sessions()
+    statement = pg_insert(StoredAsset).values(values)
+    statement = statement.on_conflict_do_update(
+        index_elements=[StoredAsset.asset_id, StoredAsset.collection],
+        set_={
+            "metadata_json": statement.excluded.metadata_json,
+            "text_content": statement.excluded.text_content,
+            "binary_content": statement.excluded.binary_content,
+            "image_format": statement.excluded.image_format,
+        },
     )
+    with factory() as session:
+        session.execute(statement)
+        session.commit()
+
+
+def save_registry_item(collection: str, item: dict[str, Any]) -> None:
+    """Backward-compatible single-item persistence wrapper."""
+    save_registry_items(collection, [item])
+
+
+def mark_document_processed(document_id: str, metadata: dict[str, Any]) -> None:
+    """Persist a completion marker only after all extracted assets are committed."""
+    save_asset("processing", document_id, {**metadata, "status": "complete"})
+
+
+def is_document_processed(document_id: str) -> bool:
+    """Return whether this exact document content hash has completed ingestion."""
+    factory = _sessions()
+    with factory() as session:
+        row = session.get(StoredAsset, {"asset_id": document_id, "collection": "processing"})
+    if row is None:
+        return False
+    return json.loads(row.metadata_json or "{}").get("status") == "complete"
 
 
 def count_assets() -> dict[str, int]:
