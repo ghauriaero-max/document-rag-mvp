@@ -56,13 +56,19 @@ def _render_sources(sources: list[dict]) -> None:
         return
     image_sources = [source for source in sources if source.get("image_content")]
     if image_sources:
-        st.markdown("**Retrieved original diagram(s)**")
-        for source in image_sources:
-            st.image(
-                source["image_content"],
-                caption=f"[{source['id']}] Original image · {source['citation']}",
-                use_container_width=True,
-            )
+        # Keep retrieved figures out of the main answer flow until the user
+        # explicitly opens the gallery. This is especially useful when a
+        # manual query returns several large original diagrams.
+        with st.expander(
+            f"View retrieved original diagram(s) · {len(image_sources)}",
+            expanded=False,
+        ):
+            for source in image_sources:
+                st.image(
+                    source["image_content"],
+                    caption=f"[{source['id']}] Original image · {source['citation']}",
+                    use_container_width=True,
+                )
 
     with st.expander(f"Sources & evidence · {len(sources)}", expanded=False):
         for source in sources:
