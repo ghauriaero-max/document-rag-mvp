@@ -387,6 +387,7 @@ def extract_pdf_vector_diagrams(
                 if fingerprint in seen:
                     continue
                 seen.add(fingerprint)
+                figure_caption = _figure_caption_for_bounds(page, clip)
                 diagrams.append(
                     ExtractedImage(
                         content=image_bytes,
@@ -397,9 +398,9 @@ def extract_pdf_vector_diagrams(
                             "diagram_index": diagram_index,
                             "drawing_count": drawing_count,
                             "bbox": [round(value, 2) for value in clip],
-                            "caption": _figure_caption_for_bounds(page, clip),
-                            "figure_caption": _figure_caption_for_bounds(page, clip),
-                            "figure_label": _figure_label(_figure_caption_for_bounds(page, clip)),
+                            "caption": figure_caption,
+                            "figure_caption": figure_caption,
+                            "figure_label": _figure_label(figure_caption),
                             "nearby_text": _nearby_page_text(page, clip),
                             "width": pixmap.width,
                             "height": pixmap.height,
