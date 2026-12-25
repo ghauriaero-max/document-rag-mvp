@@ -56,7 +56,7 @@ class ImageRetriever(Protocol):
 # stopwords are image-query-only and do not change text/table retrieval.
 _IMAGE_QUERY_STOPWORDS = {
     "a", "an", "and", "can", "could", "display", "find", "for", "from",
-    "give", " me", "of", "please", "show", "the", "this", "to", "what",
+    "give", "is", "me", "of", "please", "show", "the", "this", "to", "what",
     "where", "which", "with",
 }
 
