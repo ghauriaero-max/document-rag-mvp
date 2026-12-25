@@ -647,26 +647,109 @@ active_menu = st.radio(
 
 if active_menu == "ℹ️  About":
     st.markdown('<div class="section-kicker">ABOUT M2AI</div>', unsafe_allow_html=True)
-    st.subheader("About the workspace")
-    st.markdown('<div class="section-intro">Your current document processing and indexing environment.</div>', unsafe_allow_html=True)
-    m1, m2, m3 = st.columns(3)
-    m1.metric("Documents in session", "—", help="Persistent document tracking is planned for a later milestone.")
-    m2.metric("Indexed chunks", str(st.session_state.get("rag_indexed_chunk_count", 0)))
-    m3.metric("Questions answered", "—", help="RAG question answering is not yet connected.")
-    st.markdown("### Processing workflow")
-    w1, w2, w3 = st.columns(3)
-    with w1:
-        st.markdown('<div class="surface"><div class="workflow-index">01</div><div class="surface-title">Ingest documents</div><div class="surface-copy">Upload PDF and DOCX technical manuals into the current session.</div></div>', unsafe_allow_html=True)
-    with w2:
-        st.markdown('<div class="surface"><div class="workflow-index">02</div><div class="surface-title">Inspect content</div><div class="surface-copy">Review extracted text, structured tables, embedded images and vector candidates.</div></div>', unsafe_allow_html=True)
-    with w3:
-        st.markdown('<div class="surface"><div class="workflow-index">03</div><div class="surface-title">Prepare retrieval</div><div class="surface-copy">Create LangChain documents, embeddings and a FAISS vector index.</div></div>', unsafe_allow_html=True)
-    st.markdown("### Platform capabilities")
-    p1, p2 = st.columns(2)
-    with p1:
-        st.markdown('<div class="surface"><div class="feature-icon">▤</div><div class="surface-title">Document intelligence</div><div class="surface-copy">PDF/DOCX extraction with table preservation and image/diagram candidate review.</div></div>', unsafe_allow_html=True)
-    with p2:
-        st.markdown('<div class="surface"><div class="feature-icon">⌘</div><div class="surface-title">Semantic search foundation</div><div class="surface-copy">LangChain chunking, OpenAI embeddings and FAISS indexing are implemented. Persistent indexing and source-grounded conversational RAG chat are available.</div></div>', unsafe_allow_html=True)
+    st.subheader("Technical Document Intelligence")
+    st.markdown(
+        '<div class="section-intro">A retrieval-augmented knowledge workspace for engineering manuals. '
+        'M2AI turns technical documents into traceable text, table and image assets, then retrieves relevant evidence '
+        'to support grounded answers.</div>',
+        unsafe_allow_html=True,
+    )
+
+    st.markdown("### System at a glance")
+    overview_cols = st.columns(3)
+    overview_cols[0].metric("Document formats", "PDF · DOCX")
+    overview_cols[1].metric("Evidence modalities", "Text · Tables · Images")
+    overview_cols[2].metric("Answer style", "Streaming · Cited")
+
+    st.markdown("### What the system does")
+    capability_cards = [
+        ("01", "Document ingestion", "Accepts PDF and DOCX manuals, plus standalone JPG/PNG image uploads. Ingestion is fingerprint-aware to avoid reprocessing unchanged content."),
+        ("02", "Structured extraction", "Extracts PDF text with PyMuPDF, tables primarily with pdfplumber and a PyMuPDF fallback, and DOCX paragraphs/tables with python-docx."),
+        ("03", "Independent evidence stores", "Maintains separate text, structured-table and original-image assets with source metadata such as document name, page and figure context."),
+        ("04", "Hybrid retrieval", "Combines FAISS semantic similarity with BM25 lexical retrieval for chat evidence. Text, tables and images can also be retrieved through separate modality-specific paths."),
+        ("05", "Grounded chat", "Uses a LangChain prompt-and-model pipeline, conversation context, streaming output and source labels such as [S1]. The assistant is instructed to disclose missing or conflicting evidence."),
+        ("06", "Persistent workspace", "Uses Neon-managed PostgreSQL for the persistent asset registry and stores/reloads the FAISS index through the configured cloud persistence path."),
+    ]
+    for row_start in range(0, len(capability_cards), 2):
+        cols = st.columns(2)
+        for col, item in zip(cols, capability_cards[row_start:row_start + 2]):
+            number, heading, description = item
+            with col:
+                st.markdown(
+                    f'<div class="surface"><div class="workflow-index">{number}</div>'
+                    f'<div class="surface-title">{heading}</div>'
+                    f'<div class="surface-copy">{description}</div></div>',
+                    unsafe_allow_html=True,
+                )
+
+    st.markdown("### Models and frameworks")
+    model_col, framework_col = st.columns(2)
+    with model_col:
+        st.markdown('<div class="surface"><div class="surface-title">AI models and retrieval engines</div>'
+                    '<div class="surface-copy">Runtime configuration is read from Streamlit Secrets or environment variables. Secret values are never displayed here.</div></div>', unsafe_allow_html=True)
+        st.markdown(f"**Chat model**  \\n\u0060{settings.chat_model or 'gpt-4o-mini (application default)'}\u0060")
+        st.caption("OpenAI chat model through LangChain ChatOpenAI. The model name can be overridden with OPENAI_CHAT_MODEL.")
+        st.markdown(f"**Embedding model**  \\n\u0060{settings.embedding_model}\u0060")
+        st.caption("OpenAIEmbeddings creates document/query vectors for the FAISS semantic index.")
+        st.markdown("**Retrieval**")
+        st.write("FAISS semantic similarity + BM25 keyword matching; image retrieval currently uses lexical BM25.")
+    with framework_col:
+        st.markdown('<div class="surface"><div class="surface-title">Application and data stack</div>'
+                    '<div class="surface-copy">Core libraries and infrastructure used by the current implementation.</div></div>', unsafe_allow_html=True)
+        st.markdown(
+            "- **Frontend:** Streamlit\n"
+            "- **RAG orchestration:** LangChain Core, Text Splitters and Community integrations\n"
+            "- **Vector store:** FAISS (CPU)\n"
+            "- **PDF processing:** PyMuPDF and pdfplumber\n"
+            "- **DOCX processing:** python-docx\n"
+            "- **Image validation:** Pillow\n"
+            "- **Persistence:** Neon PostgreSQL, SQLAlchemy and psycopg\n"
+            "- **Cloud object integration:** boto3"
+        )
+
+    st.markdown("### Current runtime parameters")
+    parameter_cols = st.columns(4)
+    parameter_cols[0].metric("Chunk size", f"{settings.chunk_size:,}", help="Characters per text chunk.")
+    parameter_cols[1].metric("Chunk overlap", f"{settings.chunk_overlap:,}", help="Overlap between adjacent chunks.")
+    parameter_cols[2].metric("Retrieval top-k", str(settings.retrieval_top_k))
+    parameter_cols[3].metric("Upload limit", f"{settings.max_upload_size_mb} MB")
+
+    st.markdown("### Evidence flow")
+    st.code(
+        "PDF / DOCX / JPG / PNG upload\n"
+        "        ↓\n"
+        "Extraction and normalization\n"
+        "        ↓\n"
+        "Separate text · table · original-image assets\n"
+        "        ↓\n"
+        "LangChain chunking + OpenAI embeddings → FAISS\n"
+        "BM25 lexical indexes → text / table / image retrieval\n"
+        "        ↓\n"
+        "Hybrid evidence selection → LangChain chat model\n"
+        "        ↓\n"
+        "Streaming answer + source citations",
+        language="text",
+    )
+
+    st.markdown("### Engineering principles")
+    principle_cols = st.columns(3)
+    with principle_cols[0]:
+        st.markdown('<div class="surface"><div class="surface-title">Evidence before answers</div><div class="surface-copy">Responses should be grounded in retrieved manual content. Unsupported specifications and procedures must not be invented.</div></div>', unsafe_allow_html=True)
+    with principle_cols[1]:
+        st.markdown('<div class="surface"><div class="surface-title">Preserve original figures</div><div class="surface-copy">Retrieved technical images are original extracted or uploaded assets, linked to their source metadata—not AI-generated substitutes.</div></div>', unsafe_allow_html=True)
+    with principle_cols[2]:
+        st.markdown('<div class="surface"><div class="surface-title">Traceability</div><div class="surface-copy">Evidence records retain source and location metadata so users can return to the originating manual or page.</div></div>', unsafe_allow_html=True)
+
+    with st.expander("Current scope and implementation notes"):
+        st.markdown(
+            "- PDF text and table extraction and DOCX paragraph/table extraction are implemented.\n"
+            "- Embedded raster images are extracted from PDF and DOCX; standalone JPG/PNG uploads are supported.\n"
+            "- Chat uses hybrid FAISS + BM25 evidence retrieval and streams generated answers with source citations.\n"
+            "- Image retrieval currently ranks captions, labels and metadata lexically (BM25). The semantic image encoder/vector-index interfaces are extension points, not an active image-embedding pipeline.\n"
+            "- Scanned-page OCR is not part of the current extraction path. PDF vector drawings are optional diagram candidates and are not equivalent to full vector-document understanding.\n"
+            "- Actual model availability, API quota and database connectivity depend on the deployment secrets and external services."
+        )
+    st.caption("M2AI Document Intelligence · Technical knowledge workspace · MVP development")
 
 elif active_menu == "📁  Document workspace":
     render_upload_section()
