@@ -10,6 +10,7 @@ from langchain_openai import ChatOpenAI
 
 from config import settings
 from services.keyword_search import search_keyword_assets
+from services.image_retrieval import LexicalImageRetriever
 
 
 def retrieve_chat_evidence(
@@ -28,7 +29,15 @@ def retrieve_chat_evidence(
     evidence: list[dict[str, Any]] = []
     seen: set[tuple[str, str, str]] = set()
 
-    def add(content: str, metadata: dict[str, Any], method: str, score: float | None = None) -> None:
+    def add(
+        content: str,
+        metadata: dict[str, Any],
+        method: str,
+        score: float | None = None,
+        *,
+        image_content: bytes | None = None,
+        image_format: str | None = None,
+    ) -> None:
         text = str(content or "").strip()
         if not text:
             return
@@ -45,6 +54,8 @@ def retrieve_chat_evidence(
             "page": page,
             "method": method,
             "score": score,
+            "image_content": image_content,
+            "image_format": image_format,
         })
 
     # Semantic retrieval is preferred when an indexed FAISS store is available.
@@ -60,6 +71,24 @@ def retrieve_chat_evidence(
     for result in lexical:
         content = result.get("matched_row") or result.get("snippet") or result.get("content", "")
         add(content, result.get("metadata") or {}, "BM25", result.get("score"))
+
+    # Images are retrieved independently from their searchable descriptions and
+    # captions. The original bytes travel with the evidence for citation rendering.
+    image_results = LexicalImageRetriever().retrieve(
+        registry.get("images", {}), query, limit=top_k
+    )
+    for result in image_results:
+        metadata = dict(result.get("metadata") or {})
+        metadata["unit_type"] = "image"
+        description = result.get("snippet") or metadata.get("description") or metadata.get("caption")
+        add(
+            str(description or "").strip(),
+            metadata,
+            "image-BM25",
+            result.get("score"),
+            image_content=result.get("content"),
+            image_format=result.get("image_format"),
+        )
 
     return evidence[: max(top_k * 2, top_k)]
 
@@ -125,7 +154,15 @@ def answer_with_rag(
         metadata = item["metadata"]
         location = (
             f"Page {metadata['page']}" if metadata.get("page") is not None
-            else ("Pages " + ", ".join(map(str, metadata["pages"])) if metadata.get("pages") else "Location not recorded")
+            else (
+                "Pages " + ", ".join(map(str, metadata["pages"]))
+                if metadata.get("pages")
+                else (
+                    "Image index " + ", ".join(map(str, metadata["image_indices"]))
+                    if metadata.get("image_indices")
+                    else "Location not recorded"
+                )
+            )
         )
         source = {
             "id": f"S{index}",
@@ -135,6 +172,9 @@ def answer_with_rag(
             "method": item["method"],
             "metadata": metadata,
         }
+        if item.get("image_content"):
+            source["image_content"] = item["image_content"]
+            source["image_format"] = item.get("image_format", "png")
         sources.append(source)
         context_parts.append(
             f"[S{index}] Source: {source['citation']}\n"

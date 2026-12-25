@@ -265,6 +265,69 @@ def render_upload_section() -> None:
             except ValueError as exc:
                 st.error(f"{uploaded_image.name}: {exc}")
 
+    # Vision analysis is deferred and user-triggered to control API usage and ingestion time.
+    registry = get_registry(st.session_state)
+    pending_image_items = [
+        (asset_id, item)
+        for asset_id, item in registry["images"].items()
+        if not (item.get("metadata") or {}).get("description")
+    ]
+    with st.expander("Optional · Generate searchable image descriptions", expanded=False):
+        st.caption(
+            "Use the configured OpenAI vision model to describe uploaded and extracted images. "
+            "Descriptions are stored as searchable metadata linked to each original image. "
+            "Original image bytes remain unchanged."
+        )
+        if not settings.openai_api_key:
+            st.info("Add OPENAI_API_KEY in Streamlit Secrets to enable image analysis.")
+        elif pending_image_items:
+            st.caption(
+                f"{len(pending_image_items)} image(s) await analysis. "
+                "Each run processes up to 10 images to keep API usage controlled."
+            )
+            if st.button(
+                "Analyze next 10 images",
+                type="primary",
+                key="analyze_pending_image_assets",
+            ):
+                from services.image_captioning import describe_image
+
+                analyzed = 0
+                failures = 0
+                batch = pending_image_items[:10]
+                with st.status("Analyzing images with the vision model...", expanded=True) as status:
+                    for asset_id, item in batch:
+                        metadata = dict(item.get("metadata") or {})
+                        source_name = metadata.get("source", asset_id[:12])
+                        try:
+                            description = describe_image(
+                                item.get("content", b""),
+                                item.get("image_format", "png"),
+                            )
+                            metadata["description"] = description
+                            metadata["description_model"] = settings.chat_model or "gpt-4o-mini"
+                            metadata["description_status"] = "complete"
+                            if storage_configured():
+                                updated_item = {**item, "metadata": metadata}
+                                save_registry_item("images", updated_item)
+                            item["metadata"] = metadata
+                            image_asset = image_assets.get(asset_id)
+                            if image_asset is not None:
+                                image_asset.metadata.update(metadata)
+                            analyzed += 1
+                            status.write(f"Described: {source_name}")
+                        except Exception as exc:
+                            failures += 1
+                            status.write(f"Could not analyze {source_name}: {exc}")
+                    mark_workspace_cache_fresh(st.session_state, assets=True)
+                    status.update(
+                        label=f"Image analysis complete · {analyzed} succeeded · {failures} failed",
+                        state="complete" if failures == 0 else "error",
+                    )
+                st.rerun()
+        else:
+            st.success("All stored images have searchable descriptions.")
+
     st.markdown("### 04 · Document & image library")
     with st.container(border=True):
         st.markdown('<div class="section-kicker">ASSET LIBRARY</div>', unsafe_allow_html=True)

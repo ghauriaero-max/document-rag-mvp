@@ -44,6 +44,30 @@ def test_chat_retrieval_combines_semantic_and_bm25_without_duplicate_evidence():
     assert {item["method"] for item in results} == {"semantic", "BM25"}
 
 
+def test_chat_retrieval_includes_original_image_with_description_and_citation():
+    registry = _registry()
+    registry["images"]["image-1"] = {
+        "content": b"original-image-bytes",
+        "image_format": "png",
+        "metadata": {
+            "source": "radio_manual.pdf",
+            "pages": [6],
+            "caption": "Figure 3",
+            "description": "UHF antenna connection block diagram showing receiver and feeder.",
+            "extractor": "pymupdf",
+        },
+    }
+
+    results = retrieve_chat_evidence(registry, "UHF antenna connection block diagram")
+
+    image_result = next(item for item in results if item["method"] == "image-BM25")
+    assert "UHF antenna connection" in image_result["content"]
+    assert image_result["image_content"] == b"original-image-bytes"
+    assert image_result["image_format"] == "png"
+    assert image_result["metadata"]["unit_type"] == "image"
+    assert image_result["metadata"]["pages"] == [6]
+
+
 def test_chat_history_converts_only_supported_roles():
     messages = _history_messages([
         {"role": "user", "content": "What is the input voltage?"},
