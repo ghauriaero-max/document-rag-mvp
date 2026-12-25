@@ -3,18 +3,11 @@ import streamlit as st
 
 from services.asset_store import get_registry
 from services.multimodal_retrieval import retrieve_all
-from services.persistence import load_registry_items, storage_configured
+from services.session_cache import restore_workspace
 
 
 def _restore_assets() -> None:
-    if not storage_configured() or st.session_state.get("rag_assets_restored"):
-        return
-    durable = load_registry_items()
-    registry = get_registry(st.session_state)
-    for collection in ("text", "tables", "images"):
-        for asset_id, item in durable[collection].items():
-            registry[collection].setdefault(asset_id, item)
-    st.session_state["rag_assets_restored"] = True
+    restore_workspace(st.session_state)
 
 
 def render_multimodal_retrieval() -> None:
