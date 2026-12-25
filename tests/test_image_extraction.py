@@ -167,3 +167,19 @@ def test_vector_grouping_discards_non_finite_and_degenerate_geometry():
         and rect.height > 0
         for rect, _ in groups
     )
+
+def test_document_image_dispatch_defers_vector_regions_until_requested():
+    pdf_bytes = make_pdf_with_vector_diagram()
+    normal_images = extract_document_images("vector_manual.pdf", pdf_bytes)
+    with_vectors = extract_document_images(
+        "vector_manual.pdf", pdf_bytes, include_vector=True
+    )
+
+    assert all(
+        image.metadata.get("extractor") != "pymupdf_vector_region"
+        for image in normal_images
+    )
+    assert any(
+        image.metadata.get("extractor") == "pymupdf_vector_region"
+        for image in with_vectors
+    )
