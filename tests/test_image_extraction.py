@@ -102,3 +102,40 @@ def test_pdf_vector_diagram_is_rendered_as_png_region():
     assert diagrams[0].metadata["extractor"] == "pymupdf_vector_region"
     assert diagrams[0].metadata["drawing_count"] >= 5
     assert diagrams[0].content.startswith(b"\\x89PNG")
+
+
+
+def test_standalone_png_is_validated_and_preserved():
+    from services.image_extraction import extract_standalone_image
+
+    payload = make_png_bytes()
+    asset = extract_standalone_image(payload, "standalone.png")
+
+    assert asset.content == payload
+    assert asset.image_format == "png"
+    assert asset.metadata["width"] == 48
+    assert asset.metadata["height"] == 32
+    assert len(asset.metadata["sha256"]) == 64
+    assert asset.metadata["source_type"] == "standalone_upload"
+
+
+def test_standalone_image_rejects_extension_content_mismatch():
+    from services.image_extraction import extract_standalone_image
+
+    try:
+        extract_standalone_image(make_png_bytes(), "diagram.jpg")
+    except ValueError as exc:
+        assert "does not match" in str(exc)
+    else:
+        raise AssertionError("Expected mismatched image extension to be rejected")
+
+
+def test_standalone_image_rejects_corrupt_content():
+    from services.image_extraction import extract_standalone_image
+
+    try:
+        extract_standalone_image(b"not-an-image", "diagram.png")
+    except ValueError as exc:
+        assert "not a valid image" in str(exc)
+    else:
+        raise AssertionError("Expected corrupt image content to be rejected")
