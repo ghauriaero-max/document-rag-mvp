@@ -76,9 +76,10 @@ _IMAGE_SYNONYMS: dict[str, tuple[str, ...]] = {
 
 def _image_query_terms(query: str) -> tuple[set[str], set[str]]:
     """Return core query terms and a small set of domain-specific expansions."""
-    core_terms = _query_terms(query)
+    # Keep literal user concepts separate from synonym expansion. These
+    # core terms are the relevance gate; synonyms only broaden BM25 ranking.
     core_terms = {
-        term for term in core_terms
+        term for term in _tokens(query)
         if term not in _IMAGE_QUERY_STOPWORDS and term.strip()
     }
     normalized = " ".join(_tokens(query))
