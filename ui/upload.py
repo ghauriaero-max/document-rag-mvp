@@ -2,6 +2,7 @@
 
 import streamlit as st
 import fitz
+from hashlib import sha256
 
 from config import settings
 from services.extraction import extract_document
@@ -9,12 +10,20 @@ from services.asset_store import register_images, register_units, registry_count
 from services.persistence import (
     storage_configured,
     save_registry_item,
+    save_registry_items,
+    mark_document_processed,
+    is_document_processed,
     storage_health,
     load_registry_items,
     load_source_documents,
     save_source_document,
 )
-from services.image_extraction import extract_document_images, extract_standalone_image
+from services.image_extraction import (
+    extract_document_images,
+    extract_pdf_vector_diagrams,
+    extract_standalone_image,
+    ExtractedImage,
+)
 from services.indexing import (
     build_langchain_documents,
     update_faiss_vector_store,
@@ -311,6 +320,15 @@ def render_upload_section() -> None:
 
         for uploaded_file in uploaded_files:
             file_bytes = uploaded_file.getvalue()
+            document_id = sha256(file_bytes).hexdigest()
+            processed_in_session = st.session_state.setdefault("rag_processed_documents", set())
+            if document_id in processed_in_session:
+                st.info(f"{uploaded_file.name}: already extracted in this session; skipping repeat processing.")
+                continue
+            if storage_configured() and is_document_processed(document_id):
+                processed_in_session.add(document_id)
+                st.info(f"{uploaded_file.name}: this exact file was already extracted and saved; skipping repeat processing.")
+                continue
             validation = validate_document(
                 filename=uploaded_file.name,
                 content=file_bytes,
@@ -329,9 +347,9 @@ def render_upload_section() -> None:
 
                 if storage_configured():
                     try:
-                        document_id = save_source_document(uploaded_file.name, file_bytes)
+                        saved_document_id = save_source_document(uploaded_file.name, file_bytes)
                         source_documents = st.session_state.setdefault("rag_source_documents", {})
-                        source_documents[document_id] = {
+                        source_documents[saved_document_id] = {
                             "asset_id": document_id,
                             "metadata": {
                                 "source": uploaded_file.name,
@@ -348,15 +366,30 @@ def render_upload_section() -> None:
                         continue
 
                 try:
-                    units = extract_document(uploaded_file.name, file_bytes)
-                    images = extract_document_images(uploaded_file.name, file_bytes)
-                    register_units(st.session_state, units)
-                    register_images(st.session_state, images)
-                    if storage_configured():
-                        registry = get_registry(st.session_state)
-                        for collection in ("text", "tables", "images"):
-                            for item in registry[collection].values():
-                                save_registry_item(collection, item)
+                    with st.status("Extracting document content...", expanded=True) as extraction_status:
+                        st.write("Extracting text and structured tables...")
+                        units = extract_document(uploaded_file.name, file_bytes)
+                        for unit in units:
+                            unit.metadata["document_sha256"] = document_id
+                        extraction_status.update(label="Extracting embedded raster images...", state="running")
+                        images = extract_document_images(uploaded_file.name, file_bytes, include_vector=False)
+                        for image in images:
+                            image.metadata["document_sha256"] = document_id
+                        register_units(st.session_state, units)
+                        register_images(st.session_state, images)
+                        if storage_configured():
+                            registry = get_registry(st.session_state)
+                            for collection in ("text", "tables", "images"):
+                                save_registry_items(collection, list(registry[collection].values()))
+                            mark_document_processed(document_id, {
+                                "source": uploaded_file.name,
+                                "size_bytes": len(file_bytes),
+                                "text_units": sum(unit.unit_type == "text" for unit in units),
+                                "table_units": sum(unit.unit_type == "table" for unit in units),
+                                "raster_images": len(images),
+                            })
+                        processed_in_session.add(document_id)
+                        extraction_status.update(label="Text, tables, and raster images extracted", state="complete")
                 except Exception as exc:
                     st.error(
                         "The file passed basic validation but could not be parsed. "
@@ -459,6 +492,36 @@ def render_upload_section() -> None:
                             file_bytes,
                             images,
                         )
+
+    # Expensive vector drawing analysis is deliberately user-triggered.
+    if saved_documents:
+        with st.expander("Optional · Extract vector diagrams", expanded=False):
+            st.caption("Vector-region detection can be CPU-intensive. Run it only for manuals where vector diagrams are needed.")
+            for stored_id, stored_document in saved_documents.items():
+                stored_meta = stored_document["metadata"]
+                stored_name = stored_meta.get("filename", stored_meta.get("source", "manual.pdf"))
+                if stored_meta.get("file_type") != "pdf":
+                    continue
+                if st.button(f"Extract vector diagrams · {stored_name}", key=f"vector_extract_{stored_id}"):
+                    try:
+                        with st.spinner(f"Detecting and rendering vector regions in {stored_name}..."):
+                            vector_images = extract_pdf_vector_diagrams(
+                                stored_document["content"], stored_name
+                            )
+                            for vector_image in vector_images:
+                                vector_image.metadata["document_sha256"] = stored_id
+                            added = register_images(st.session_state, vector_images)
+                            if storage_configured():
+                                registry = get_registry(st.session_state)
+                                batch = [
+                                    registry["images"][image.metadata["sha256"]]
+                                    for image in vector_images
+                                    if image.metadata["sha256"] in registry["images"]
+                                ]
+                                save_registry_items("images", batch)
+                            st.success(f"Vector extraction complete: {len(vector_images)} candidate(s), {added} new image asset(s).")
+                    except Exception as exc:
+                        st.error(f"Vector diagram extraction failed: {exc}")
 
     with index_col:
         st.markdown("### 03 · Vector Semantics")
