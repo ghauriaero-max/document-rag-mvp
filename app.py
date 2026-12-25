@@ -5,6 +5,7 @@ from pathlib import Path
 
 from config import settings
 from ui.upload import render_upload_section
+from ui.keyword_search import render_keyword_search
 from datetime import datetime, timedelta, timezone
 
 import extra_streamlit_components as stx
@@ -636,7 +637,7 @@ st.markdown(
 
 active_menu = st.radio(
     "Workspace navigation",
-    ["ℹ️  About", "📁  Document workspace", "💬  Chat", "⚙️  Settings"],
+    ["ℹ️  About", "📁  Document workspace", "💬  Chat", "🔎  Keyword Search", "⚙️  Settings"],
     horizontal=True,
     label_visibility="collapsed",
     key="workspace_menu",
@@ -703,6 +704,9 @@ elif active_menu == "💬  Chat":
         )
         st.info("The chat interface is ready for the next development stage. The RAG question-answering backend is not connected yet.")
         st.chat_input("Ask your technical manuals…", disabled=True)
+
+elif active_menu == "🔎  Keyword Search":
+    render_keyword_search()
 
 elif active_menu == "⚙️  Settings":
     st.markdown('<div class="section-kicker">SYSTEM CONFIGURATION</div>', unsafe_allow_html=True)
