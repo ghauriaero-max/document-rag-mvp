@@ -80,7 +80,8 @@ def retrieve_images(
 ) -> list[dict[str, Any]]:
     """Retrieve original images through the selected, replaceable backend."""
     retriever = image_retriever or LexicalImageRetriever()
-    return retriever.retrieve(registry.get("images", {}), query, limit=limit)
+    # Image results are a visual aid, not a gallery: keep only the top two.
+    return retriever.retrieve(registry.get("images", {}), query, limit=min(2, limit))
 
 
 def retrieve_all(
