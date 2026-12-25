@@ -10,23 +10,28 @@ import re
 from typing import Any, Iterable
 
 
-_TOKEN_RE = re.compile(r"[a-z]+|\\d+(?:\\.\\d+)?", re.IGNORECASE)
+_TOKEN_RE = re.compile(r"[a-z]+|\d+(?:\.\d+)?", re.IGNORECASE)
 _VOLTAGE_RE = re.compile(
-    r"\\b(\\d+(?:\\.\\d+)?)\\s*(?:-\\s*)?(?:v\\s*dc|vdc)\\b",
+    r"\b(\d+(?:\.\d+)?)\s*(?:-\s*)?(?:v\s*dc|vdc)\b",
     re.IGNORECASE,
 )
-_VOLT_RE = re.compile(r"\\b(\\d+(?:\\.\\d+)?)\\s*[- ]?volts?\\b", re.IGNORECASE)
+_VOLT_RE = re.compile(r"\b(\d+(?:\.\d+)?)\s*[- ]?volts?\b", re.IGNORECASE)
 
 # Conservative avionics/communications vocabulary. Expansion is query-time
 # only: original stored content and returned evidence are never rewritten.
 _SYNONYMS: dict[str, tuple[str, ...]] = {
     "uhf": ("ultra high frequency",),
+    "ultra high frequency": ("uhf",),
     "vhf": ("very high frequency",),
+    "very high frequency": ("vhf",),
     "rf": ("radio frequency",),
+    "radio frequency": ("rf",),
     "antenna": ("aerial",),
     "aerial": ("antenna",),
     "dc": ("direct current",),
+    "direct current": ("dc",),
     "ac": ("alternating current",),
+    "alternating current": ("ac",),
     "power supply": ("power source",),
     "power source": ("power supply",),
 }
@@ -34,11 +39,11 @@ _SYNONYMS: dict[str, tuple[str, ...]] = {
 
 def _normalize_text(value: str) -> str:
     """Normalize common electrical-unit spellings before tokenization."""
-    value = _VOLTAGE_RE.sub(r"\\1 v dc", value)
-    value = _VOLT_RE.sub(r"\\1 v", value)
+    value = _VOLTAGE_RE.sub(r"\1 v dc", value)
+    value = _VOLT_RE.sub(r"\1 v", value)
     # Also normalize compact forms such as 28VDC and 28V.
-    value = re.sub(r"\\b(\\d+(?:\\.\\d+)?)vdc\\b", r"\\1 v dc", value, flags=re.IGNORECASE)
-    value = re.sub(r"\\b(\\d+(?:\\.\\d+)?)v\\b", r"\\1 v", value, flags=re.IGNORECASE)
+    value = re.sub(r"\b(\d+(?:\.\d+)?)vdc\b", r"\1 v dc", value, flags=re.IGNORECASE)
+    value = re.sub(r"\b(\d+(?:\.\d+)?)v\b", r"\1 v", value, flags=re.IGNORECASE)
     return value.casefold()
 
 
