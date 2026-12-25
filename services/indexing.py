@@ -78,6 +78,10 @@ def create_faiss_vector_store(
     if not resolved_key:
         raise ValueError("OpenAI API key is not configured.")
 
+    resolved_key = api_key or settings.openai_api_key
+    if not resolved_key:
+        raise ValueError("OpenAI API key is not configured.")
+
     embeddings = OpenAIEmbeddings(
         model=embedding_model or settings.embedding_model,
         api_key=resolved_key,
@@ -189,10 +193,6 @@ def update_faiss_vector_store(
     Existing indexes created before fingerprint metadata was introduced are
     inspected and fingerprinted in memory, avoiding re-embedding their content.
     """
-    resolved_key = api_key or settings.openai_api_key
-    if not resolved_key:
-        raise ValueError("OpenAI API key is not configured.")
-
     documents = build_langchain_documents(units)
     if not documents:
         raise ValueError("No non-empty text or table units are available to index.")
