@@ -6,6 +6,7 @@ from pathlib import Path
 from config import settings
 from ui.upload import render_upload_section
 from ui.keyword_search import render_keyword_search
+from ui.chat import render_chat
 from datetime import datetime, timedelta, timezone
 
 import extra_streamlit_components as stx
@@ -664,46 +665,13 @@ if active_menu == "ℹ️  About":
     with p1:
         st.markdown('<div class="surface"><div class="feature-icon">▤</div><div class="surface-title">Document intelligence</div><div class="surface-copy">PDF/DOCX extraction with table preservation and image/diagram candidate review.</div></div>', unsafe_allow_html=True)
     with p2:
-        st.markdown('<div class="surface"><div class="feature-icon">⌘</div><div class="surface-title">Semantic search foundation</div><div class="surface-copy">LangChain chunking, OpenAI embeddings and FAISS indexing are implemented. Persistent indexing and RAG chat are upcoming.</div></div>', unsafe_allow_html=True)
+        st.markdown('<div class="surface"><div class="feature-icon">⌘</div><div class="surface-title">Semantic search foundation</div><div class="surface-copy">LangChain chunking, OpenAI embeddings and FAISS indexing are implemented. Persistent indexing and source-grounded conversational RAG chat are available.</div></div>', unsafe_allow_html=True)
 
 elif active_menu == "📁  Document workspace":
     render_upload_section()
 
 elif active_menu == "💬  Chat":
-    st.markdown('<div class="section-kicker">M2AI ASSISTANT</div>', unsafe_allow_html=True)
-    st.subheader("Chat with your technical knowledge")
-    st.markdown(
-        '<div class="section-intro">A dedicated workspace for asking questions across your manuals, '
-        'tables and technical references.</div>',
-        unsafe_allow_html=True,
-    )
-    chat_left, chat_main = st.columns([1, 2.7], gap="large")
-    with chat_left:
-        st.markdown(
-            '<div class="surface chat-history-panel">'
-            '<div class="chat-panel-title">Conversations</div>'
-            '<div class="chat-new-label">＋ &nbsp; New conversation</div>'
-            '<div class="chat-history-empty">Your recent conversations will appear here.</div>'
-            '</div>',
-            unsafe_allow_html=True,
-        )
-    with chat_main:
-        st.markdown(
-            '<div class="chat-welcome">'
-            '<div class="chat-orb">◈</div>'
-            '<div class="chat-welcome-title">How can I help you today?</div>'
-            '<div class="chat-welcome-copy">Ask a question about your technical manuals and get '
-            'clear, source-grounded answers.</div>'
-            '<div class="chat-prompt-grid">'
-            '<div class="chat-prompt"><b>⌕ &nbsp; Find information</b><span>Locate a specification or procedure in your manuals.</span></div>'
-            '<div class="chat-prompt"><b>▤ &nbsp; Understand a table</b><span>Explore extracted values and technical comparisons.</span></div>'
-            '<div class="chat-prompt"><b>▧ &nbsp; Explain a diagram</b><span>Ask about a figure or technical illustration.</span></div>'
-            '<div class="chat-prompt"><b>⌘ &nbsp; Summarize a section</b><span>Get a concise summary with document references.</span></div>'
-            '</div></div>',
-            unsafe_allow_html=True,
-        )
-        st.info("The chat interface is ready for the next development stage. The RAG question-answering backend is not connected yet.")
-        st.chat_input("Ask your technical manuals…", disabled=True)
+    render_chat()
 
 elif active_menu == "🔎  Keyword Search":
     render_keyword_search()
