@@ -10,7 +10,7 @@ from langchain_openai import ChatOpenAI
 
 from config import settings
 from services.keyword_search import search_keyword_assets
-from services.image_retrieval import LexicalImageRetriever
+from services.image_retrieval import LexicalImageRetriever, is_pinout_query
 
 
 def retrieve_chat_evidence(
@@ -78,8 +78,11 @@ def retrieve_chat_evidence(
 
     # Images are retrieved independently from their searchable descriptions and
     # captions. The original bytes travel with the evidence for citation rendering.
+    # Pinout requests are singular and safety-relevant: return only the
+    # strongest figure-level match rather than a gallery of weak candidates.
+    image_limit = 1 if is_pinout_query(query) else top_k
     image_results = LexicalImageRetriever().retrieve(
-        registry.get("images", {}), query, limit=top_k
+        registry.get("images", {}), query, limit=image_limit
     )
     for result in image_results:
         metadata = dict(result.get("metadata") or {})
