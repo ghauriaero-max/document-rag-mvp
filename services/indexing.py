@@ -78,10 +78,6 @@ def create_faiss_vector_store(
     if not resolved_key:
         raise ValueError("OpenAI API key is not configured.")
 
-    resolved_key = api_key or settings.openai_api_key
-    if not resolved_key:
-        raise ValueError("OpenAI API key is not configured.")
-
     embeddings = OpenAIEmbeddings(
         model=embedding_model or settings.embedding_model,
         api_key=resolved_key,
@@ -222,6 +218,10 @@ def update_faiss_vector_store(
             "new_chunks": 0,
             "skipped_chunks": len(documents),
         }
+
+    resolved_key = api_key or settings.openai_api_key
+    if not resolved_key:
+        raise ValueError("OpenAI API key is not configured.")
 
     embeddings = OpenAIEmbeddings(
         model=embedding_model or settings.embedding_model,
