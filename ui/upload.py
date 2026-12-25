@@ -345,21 +345,21 @@ def render_upload_section() -> None:
 
                 st.success(validation.message)
 
+                source_documents = st.session_state.setdefault("rag_source_documents", {})
+                source_documents[document_id] = {
+                    "asset_id": document_id,
+                    "metadata": {
+                        "source": uploaded_file.name,
+                        "filename": uploaded_file.name,
+                        "file_type": uploaded_file.name.rsplit(".", 1)[-1].lower(),
+                        "size_bytes": len(file_bytes),
+                        "sha256": document_id,
+                    },
+                    "content": file_bytes,
+                }
                 if storage_configured():
                     try:
-                        saved_document_id = save_source_document(uploaded_file.name, file_bytes)
-                        source_documents = st.session_state.setdefault("rag_source_documents", {})
-                        source_documents[saved_document_id] = {
-                            "asset_id": document_id,
-                            "metadata": {
-                                "source": uploaded_file.name,
-                                "filename": uploaded_file.name,
-                                "file_type": uploaded_file.name.rsplit(".", 1)[-1].lower(),
-                                "size_bytes": len(file_bytes),
-                                "sha256": document_id,
-                            },
-                            "content": file_bytes,
-                        }
+                        save_source_document(uploaded_file.name, file_bytes)
                         st.caption("Original source document saved to PostgreSQL.")
                     except Exception as exc:
                         st.error(f"Could not persist original source document: {exc}")
@@ -380,7 +380,11 @@ def render_upload_section() -> None:
                         if storage_configured():
                             registry = get_registry(st.session_state)
                             for collection in ("text", "tables", "images"):
-                                save_registry_items(collection, list(registry[collection].values()))
+                                document_items = [
+                                    item for item in registry[collection].values()
+                                    if item.get("metadata", {}).get("document_sha256") == document_id
+                                ]
+                                save_registry_items(collection, document_items)
                             mark_document_processed(document_id, {
                                 "source": uploaded_file.name,
                                 "size_bytes": len(file_bytes),
@@ -511,6 +515,9 @@ def render_upload_section() -> None:
                             for vector_image in vector_images:
                                 vector_image.metadata["document_sha256"] = stored_id
                             added = register_images(st.session_state, vector_images)
+                            image_assets = st.session_state.setdefault("rag_image_assets", {})
+                            for vector_image in vector_images:
+                                image_assets[vector_image.metadata["sha256"]] = vector_image
                             if storage_configured():
                                 registry = get_registry(st.session_state)
                                 batch = [
