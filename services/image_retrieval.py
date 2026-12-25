@@ -160,7 +160,7 @@ _IMAGE_INTENT_ALIASES: dict[str, tuple[tuple[str, ...], ...]] = {
     ),
     "interface": (
         ("interface",), ("mating", "face"), ("connector", "face"),
-        ("pinout",), ("pin", "configuration"),
+        ("pinout",), ("pin", "configuration"), ("pin", "arrangement"),
         ("contact", "arrangement"), ("contact", "layout"),
     ),
     "pinout": (
@@ -255,7 +255,7 @@ def _image_result(
 
 
 class LexicalImageRetriever:
-    """BM25 search over descriptions, captions, labels, and nearby page context."""
+    """BM25 search over figure-level descriptions, captions, labels, and OCR."""
 
     backend_name = "lexical_bm25"
 
