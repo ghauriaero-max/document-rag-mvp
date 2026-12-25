@@ -17,7 +17,7 @@ from services.persistence import (
 from services.image_extraction import extract_document_images, extract_standalone_image
 from services.indexing import (
     build_langchain_documents,
-    create_faiss_vector_store,
+    update_faiss_vector_store,
     retrieve_similar_documents,
     save_faiss_index,
     load_faiss_index,
@@ -494,16 +494,28 @@ def render_upload_section() -> None:
     
                     if all_units:
                         try:
-                            with st.spinner("Preparing LangChain documents, creating embeddings and saving FAISS index..."):
-                                langchain_docs = build_langchain_documents(all_units)
-                                vector_store = create_faiss_vector_store(all_units)
-                                index_metadata = save_faiss_index(vector_store)
+                            with st.spinner("Checking existing chunk fingerprints and embedding only new content..."):
+                                vector_store, indexing_stats = update_faiss_vector_store(
+                                    all_units,
+                                    vector_store=st.session_state.get("rag_vector_store"),
+                                )
+                                index_metadata = None
+                                if indexing_stats["new_chunks"] > 0 or not st.session_state.get("rag_index_persisted"):
+                                    index_metadata = save_faiss_index(vector_store)
                             st.session_state["rag_vector_store"] = vector_store
                             st.session_state["rag_index_persisted"] = True
                             st.session_state["rag_indexed_document_count"] = len(st.session_state.get("rag_source_documents", {}))
                             st.session_state["rag_indexed_unit_count"] = len(all_units)
-                            st.session_state["rag_indexed_chunk_count"] = len(langchain_docs)
-                            st.success(f"FAISS index created and saved to PostgreSQL: {len(langchain_docs)} chunks · {index_metadata['size_bytes']:,} bytes.")
+                            st.session_state["rag_indexed_chunk_count"] = len(vector_store.docstore._dict)
+                            st.success(
+                                f"Incremental indexing complete: {indexing_stats['new_chunks']} new chunks embedded; "
+                                f"{indexing_stats['skipped_chunks']} existing/duplicate chunks skipped; "
+                                f"{len(vector_store.docstore._dict)} total indexed chunks."
+                            )
+                            if index_metadata:
+                                st.caption(f"Updated FAISS index saved to PostgreSQL · {index_metadata['size_bytes']:,} bytes.")
+                            else:
+                                st.caption("No new content detected; existing persistent embeddings were reused.")
                         except Exception as exc:
                             st.error(f"Indexing or persistence failed: {exc}")
                     else:
