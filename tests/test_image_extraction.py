@@ -139,3 +139,31 @@ def test_standalone_image_rejects_corrupt_content():
         assert "not a valid image" in str(exc)
     else:
         raise AssertionError("Expected corrupt image content to be rejected")
+
+
+def test_vector_grouping_discards_non_finite_and_degenerate_geometry():
+    import math
+    import fitz
+
+    from services.image_extraction import _group_vector_drawing_bounds
+
+    page_rect = fitz.Rect(0, 0, 595, 842)
+    drawings = [
+        {"rect": (math.nan, 20, 100, 120)},
+        {"rect": (10, 10, 10, 80)},  # zero width
+        {"rect": (80, 120, 180, 175)},
+        {"rect": (300, 120, 400, 175)},
+        {"rect": (180, 147, 300, 148)},
+        {"rect": (240, 147, 241, 115)},
+        {"rect": (240, 115, 260, 116)},
+    ]
+
+    groups = _group_vector_drawing_bounds(drawings, page_rect)
+
+    assert groups
+    assert all(
+        all(math.isfinite(value) for value in (rect.x0, rect.y0, rect.x1, rect.y1))
+        and rect.width > 0
+        and rect.height > 0
+        for rect, _ in groups
+    )
