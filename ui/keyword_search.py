@@ -1,5 +1,4 @@
 """Dedicated keyword-search workspace tab."""
-
 import streamlit as st
 
 from services.asset_store import get_registry
@@ -9,11 +8,12 @@ from services.persistence import load_registry_items, storage_configured
 
 def render_keyword_search() -> None:
     """Search saved document text and extracted tables without model/API calls."""
-    st.markdown('<div class="section-kicker">LEXICAL DOCUMENT RETRIEVAL</div>', unsafe_allow_html=True)
+    st.markdown('<div class="section-kicker">TECHNICAL BM25 RETRIEVAL</div>', unsafe_allow_html=True)
     st.subheader("Keyword search")
     st.markdown(
-        '<div class="section-intro">Search saved technical-manual text and extracted tables '
-        'using exact terms or phrases. This is lexical search, not semantic/vector search.</div>',
+        '<div class="section-intro">Search saved technical-manual text and extracted table rows. '
+        'BM25 ranks results using term rarity, frequency and passage length; common voltage '
+        'notation and selected technical synonyms are normalized locally.</div>',
         unsafe_allow_html=True,
     )
 
@@ -35,12 +35,12 @@ def render_keyword_search() -> None:
             st.error(f"Could not restore saved assets: {exc}")
 
     with st.container(border=True):
-        st.caption("Keyword search · No API required")
+        st.caption("BM25 keyword search · No API required")
         query_col, limit_col = st.columns([4, 1])
         with query_col:
             keyword_query = st.text_input(
-                "Search by keyword or exact phrase",
-                placeholder="e.g. UHF antenna, 28 V DC, connector pin",
+                "Search by keyword or technical phrase",
+                placeholder="e.g. UHF antenna, 28 VDC, connector pin",
                 key="rag_keyword_query",
             )
         with limit_col:
@@ -73,19 +73,22 @@ def render_keyword_search() -> None:
                     heading += f" · Page {page}"
                 heading += f" · {result['unit_type'].title()}"
                 with st.expander(heading, expanded=(rank == 1)):
-                    caption = metadata.get("caption")
-                    if caption:
-                        st.caption(caption)
-                    st.write(result["snippet"])
+                    if metadata.get("caption"):
+                        st.caption(metadata["caption"])
+                    if result.get("matched_row"):
+                        st.caption("Matching table row (with column headings)")
+                        st.write(result["matched_row"])
+                    else:
+                        st.write(result["snippet"])
                     st.caption(
                         f"Matched terms: {', '.join(result['matched_terms'])} · "
-                        f"Lexical score: {result['score']:.1f}"
+                        f"BM25 score: {result['score']:.4f}"
                     )
         else:
             st.info("No keyword matches found in the saved text or tables.")
 
     st.info(
-        "Keyword search matches literal terms and phrases in extracted text and tables. "
-        "It does not use embeddings, FAISS, or OpenAI. For meaning-based retrieval, use "
-        "the semantic indexing workflow in Document workspace."
+        "BM25 is lexical retrieval: it improves ranking and technical-term matching, "
+        "but does not infer intent like an embedding-based semantic search system. "
+        "For meaning-based retrieval, use the semantic indexing workflow in Document workspace."
     )
