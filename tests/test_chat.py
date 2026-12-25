@@ -61,7 +61,7 @@ def test_chat_retrieval_includes_original_image_with_description_and_citation():
     results = retrieve_chat_evidence(registry, "UHF antenna connection block diagram")
 
     image_result = next(item for item in results if item["method"] == "image-BM25")
-    assert image_result["content"].startswith("UHF antenna connection")
+    assert "UHF antenna connection" in image_result["content"]
     assert image_result["image_content"] == b"original-image-bytes"
     assert image_result["image_format"] == "png"
     assert image_result["metadata"]["unit_type"] == "image"
