@@ -346,13 +346,16 @@ def extract_pdf_vector_diagrams(
     return diagrams
 
 
-def extract_document_images(filename: str, content: bytes) -> list[ExtractedImage]:
-    """Dispatch embedded-image extraction by document extension."""
+def extract_document_images(
+    filename: str, content: bytes, *, include_vector: bool = False
+) -> list[ExtractedImage]:
+    """Extract embedded raster images; vector-region rendering is deferred by default."""
     lowered = filename.lower()
     if lowered.endswith(".pdf"):
         raster_images = extract_pdf_images(content, filename)
-        vector_diagrams = extract_pdf_vector_diagrams(content, filename)
-        return raster_images + vector_diagrams
+        if include_vector:
+            return raster_images + extract_pdf_vector_diagrams(content, filename)
+        return raster_images
     if lowered.endswith(".docx"):
         return extract_docx_images(content, filename)
     raise ValueError("Unsupported document type. Only PDF and DOCX are supported.")
