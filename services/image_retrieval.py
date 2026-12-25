@@ -155,9 +155,7 @@ def _primary_image_text(metadata: dict[str, Any]) -> str:
 # Nearby page prose is deliberately excluded: it often describes adjacent text,
 # tables, or other figures and was the source of false-positive image matches.
 _IMAGE_INTENT_ALIASES: dict[str, tuple[tuple[str, ...], ...]] = {
-    "connector": (
-        ("connector",), ("plug",), ("socket",), ("receptacle",),
-    ),
+    "connector": (("connector",), ("plug",), ("socket",), ("receptacle",)),
     "interface": (
         ("interface",), ("mating", "face"), ("connector", "face"),
         ("pinout",), ("pin", "configuration"), ("pin", "arrangement"),
@@ -168,6 +166,20 @@ _IMAGE_INTENT_ALIASES: dict[str, tuple[tuple[str, ...], ...]] = {
         ("pin", "layout"), ("contact", "arrangement"),
         ("contact", "layout"), ("terminal", "assignment"),
     ),
+    "sc4400": (("sc4400",), ("streamcaster", "4400")),
+    "sc4200": (("sc4200",), ("streamcaster", "4200")),
+    "sc3822": (("sc3822",), ("streamcaster", "3822")),
+    "sc3500": (("sc3500",), ("streamcaster", "3500")),
+    "sc3800": (("sc3800",), ("streamcaster", "3800")),
+    "enclosure": (("enclosure",), ("ruggedized", "enclosure"), ("radio", "front", "panel")),
+    "mechanical": (("mechanical",), ("mounting", "pattern"), ("enclosure", "drawing")),
+    "dimensions": (("dimensions",), ("mechanical", "drawing"), ("mounting", "pattern")),
+    "topology": (("topology",), ("network", "topology")),
+    "routing": (("routing",), ("routing", "path"), ("network", "path")),
+    "spectrum": (("spectrum",), ("spectrum", "scan")),
+    "diagnostics": (("diagnostics",), ("node", "diagnostics")),
+    "map": (("map",), ("map", "overlay")),
+    "backbone": (("backbone",), ("lan", "backbone"), ("wan", "backbone")),
 }
 
 
@@ -194,19 +206,25 @@ def _query_requirements_met(core_terms: set[str], primary_text: str) -> bool:
         required_terms = core_terms - {
             "pinout", "pinouts", "pin", "assignment", "terminal"
         }
-        if not required_terms.issubset(primary_tokens):
+        if not all(
+            term in primary_tokens or has_alias(term)
+            for term in required_terms
+        ):
             return False
         return has_alias("pinout")
 
     # Connector-interface wording is also a specific visual intent.
     if {"connector", "interface"}.issubset(core_terms):
-        return "connector" in primary_tokens and has_alias("interface")
+        return has_alias("connector") and has_alias("interface")
 
     # For other image questions, require meaningful coverage from the figure's
     # own caption/description. Numeric values and secondary qualifiers may be
     # present in nearby text or a table, so requiring every query token would
     # incorrectly suppress an otherwise clearly matching figure.
-    matched = core_terms.intersection(primary_tokens)
+    matched = {
+        term for term in core_terms
+        if term in primary_tokens or has_alias(term)
+    }
     minimum_matches = min(2, len(core_terms))
     return len(matched) >= minimum_matches
 
