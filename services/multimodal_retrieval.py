@@ -99,7 +99,7 @@ def retrieve_images(
             for key in ("diagram_index", "image_indices")
             if metadata.get(key) is not None
         )
-        passage = " ".join(searchable_fields).strip()
+        searchable_fields.append(\n            "vector diagram candidate"\n            if metadata.get("extractor") == "pymupdf_vector_region"\n            else "original raster image"\n        )\n        passage = " ".join(searchable_fields).strip()
         if not passage:
             continue
         candidates.append({
