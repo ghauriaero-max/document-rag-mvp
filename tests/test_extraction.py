@@ -111,3 +111,21 @@ def test_normal_data_table_is_not_rejected_as_graph():
         ["Los Angeles", "3,695"],
     ])
 "
+
+
+def test_pdf_text_extraction_preserves_source_and_page():
+    import fitz
+
+    document = fitz.open()
+    page = document.new_page()
+    page.insert_text((72, 72), "Avionics maintenance procedure")
+    payload = document.tobytes()
+    document.close()
+
+    units = extract_document("synthetic_manual.pdf", payload)
+    text_units = [unit for unit in units if unit.unit_type == "text"]
+
+    assert len(text_units) == 1
+    assert "Avionics maintenance procedure" in text_units[0].content
+    assert text_units[0].metadata["source"] == "synthetic_manual.pdf"
+    assert text_units[0].metadata["page"] == 1
