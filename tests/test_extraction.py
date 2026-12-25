@@ -129,3 +129,66 @@ def test_pdf_text_extraction_preserves_source_and_page():
     assert "Avionics maintenance procedure" in text_units[0].content
     assert text_units[0].metadata["source"] == "synthetic_manual.pdf"
     assert text_units[0].metadata["page"] == 1
+
+
+def test_pdf_table_extraction_preserves_rows_source_and_page():
+    from services.extraction import _extract_pdf_page_tables
+
+    class FakeTable:
+        def extract(self):
+            return [["Connector", "Pin"], ["Audio", "13"]]
+
+    class FakeFinder:
+        tables = [FakeTable()]
+
+    class FakeFitZPage:
+        def find_tables(self, strategy):
+            return FakeFinder()
+
+    class FakePlumberPage:
+        def extract_tables(self):
+            return [["Connector", "Pin"], ["Audio", "13"]]
+
+    units = _extract_pdf_page_tables(
+        fitz_page=FakeFitZPage(),
+        plumber_page=FakePlumberPage(),
+        filename="avionics_manual.pdf",
+        page_number=7,
+    )
+
+    assert len(units) == 1  # duplicate detector merges equivalent parser output
+    assert units[0].unit_type == "table"
+    assert units[0].table_data == [["Connector", "Pin"], ["Audio", "13"]]
+    assert units[0].metadata["source"] == "avionics_manual.pdf"
+    assert units[0].metadata["page"] == 7
+    assert units[0].metadata["extractor"] == "pdfplumber"
+
+
+def test_pdf_table_extraction_preserves_caption_separately():
+    from services.extraction import _extract_pdf_page_tables
+
+    class FakePlumberPage:
+        def extract_tables(self):
+            return [[
+                ["CONNECTOR PIN ASSIGNMENTS", ""],
+                ["Signal", "Pin"],
+                ["Audio", "13"],
+            ]]
+
+    class FakeFitZPage:
+        def find_tables(self, strategy):
+            class EmptyFinder:
+                tables = []
+            return EmptyFinder()
+
+    units = _extract_pdf_page_tables(
+        fitz_page=FakeFitZPage(),
+        plumber_page=FakePlumberPage(),
+        filename="avionics_manual.pdf",
+        page_number=3,
+    )
+
+    assert len(units) == 1
+    assert units[0].metadata["caption"] == "CONNECTOR PIN ASSIGNMENTS"
+    assert units[0].table_data[0] == ["Signal", "Pin"]
+    assert units[0].table_data[1] == ["Audio", "13"]
