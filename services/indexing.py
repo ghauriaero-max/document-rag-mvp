@@ -70,13 +70,13 @@ def create_faiss_vector_store(
     embedding_model: str | None = None,
 ) -> FAISS:
     """Embed prepared LangChain Documents and create an in-memory FAISS store."""
-    resolved_key = api_key or settings.openai_api_key
-    if not resolved_key:
-        raise ValueError("OpenAI API key is not configured.")
-
     documents = build_langchain_documents(units)
     if not documents:
         raise ValueError("No non-empty text or table units are available to index.")
+
+    resolved_key = api_key or settings.openai_api_key
+    if not resolved_key:
+        raise ValueError("OpenAI API key is not configured.")
 
     embeddings = OpenAIEmbeddings(
         model=embedding_model or settings.embedding_model,
@@ -157,3 +157,83 @@ def load_faiss_index(index_name: str = "default") -> FAISS | None:
         return FAISS.load_local(
             str(index_dir), embeddings, allow_dangerous_deserialization=True
         )
+
+
+def _chunk_fingerprint(document: Document) -> str:
+    """Stable identity for one embedded chunk, independent of runtime session."""
+    import hashlib
+    import json
+
+    identity = {
+        "content": document.page_content,
+        "unit_type": document.metadata.get("unit_type", "text"),
+        "source": document.metadata.get("source", document.metadata.get("filename", "")),
+        "page": document.metadata.get("page"),
+        "paragraph_index": document.metadata.get("paragraph_index"),
+        "table_index": document.metadata.get("table_index"),
+        "chunk_index": document.metadata.get("chunk_index"),
+        "start_index": document.metadata.get("start_index"),
+    }
+    payload = json.dumps(identity, sort_keys=True, ensure_ascii=False, default=str)
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
+def update_faiss_vector_store(
+    units: list[ExtractedUnit],
+    vector_store: FAISS | None = None,
+    api_key: str | None = None,
+    embedding_model: str | None = None,
+) -> tuple[FAISS, dict[str, int]]:
+    """Add only unseen chunks to an existing FAISS index.
+
+    Existing indexes created before fingerprint metadata was introduced are
+    inspected and fingerprinted in memory, avoiding re-embedding their content.
+    """
+    documents = build_langchain_documents(units)
+    if not documents:
+        raise ValueError("No non-empty text or table units are available to index.")
+
+    existing_fingerprints: set[str] = set()
+    if vector_store is not None:
+        for stored in vector_store.docstore._dict.values():
+            existing_fingerprints.add(_chunk_fingerprint(stored))
+
+    new_documents: list[Document] = []
+    new_ids: list[str] = []
+    seen_this_batch: set[str] = set()
+    for document in documents:
+        fingerprint = _chunk_fingerprint(document)
+        if fingerprint in existing_fingerprints or fingerprint in seen_this_batch:
+            continue
+        document.metadata["chunk_fingerprint"] = fingerprint
+        new_documents.append(document)
+        new_ids.append(fingerprint)
+        seen_this_batch.add(fingerprint)
+
+    if not new_documents:
+        if vector_store is None:
+            raise ValueError("No new chunks were found and no existing vector index is available.")
+        return vector_store, {
+            "total_chunks": len(documents),
+            "new_chunks": 0,
+            "skipped_chunks": len(documents),
+        }
+
+    resolved_key = api_key or settings.openai_api_key
+    if not resolved_key:
+        raise ValueError("OpenAI API key is not configured.")
+
+    embeddings = OpenAIEmbeddings(
+        model=embedding_model or settings.embedding_model,
+        api_key=resolved_key,
+    )
+    if vector_store is None:
+        vector_store = FAISS.from_documents(new_documents, embeddings, ids=new_ids)
+    else:
+        vector_store.add_documents(new_documents, ids=new_ids)
+
+    return vector_store, {
+        "total_chunks": len(documents),
+        "new_chunks": len(new_documents),
+        "skipped_chunks": len(documents) - len(new_documents),
+    }
