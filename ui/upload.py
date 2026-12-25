@@ -22,7 +22,6 @@ from services.indexing import (
     save_faiss_index,
     load_faiss_index,
 )
-from services.keyword_search import search_keyword_assets
 from utils.validators import validate_document
 
 
@@ -566,55 +565,6 @@ def render_upload_section() -> None:
         
 
 
-        with st.expander("Keyword search · No API required", expanded=True):
-            st.caption(
-                "Find exact technical terms in saved document text and extracted tables. "
-                "This local search works independently of OpenAI embeddings and the FAISS index."
-            )
-            keyword_query = st.text_input(
-                "Search by keyword or exact phrase",
-                placeholder="e.g. UHF antenna, 28 V DC, connector pin",
-                key="rag_keyword_query",
-            )
-            keyword_limit = st.selectbox(
-                "Maximum results",
-                [5, 10, 20],
-                index=1,
-                key="rag_keyword_limit",
-            )
-            if st.button("Search documents", key="run_keyword_search", type="primary"):
-                if not keyword_query.strip():
-                    st.warning("Enter a keyword or phrase first.")
-                    st.session_state.pop("rag_keyword_results", None)
-                else:
-                    registry = get_registry(st.session_state)
-                    results = search_keyword_assets(registry, keyword_query, limit=keyword_limit)
-                    st.session_state["rag_keyword_results"] = results
-                    st.session_state["rag_keyword_last_query"] = keyword_query
-
-            if "rag_keyword_results" in st.session_state:
-                keyword_results = st.session_state["rag_keyword_results"]
-                if keyword_results:
-                    st.markdown(f"**{len(keyword_results)} matching result(s)**")
-                    for rank, result in enumerate(keyword_results, start=1):
-                        metadata = result["metadata"]
-                        source = metadata.get("source", metadata.get("filename", "Saved document"))
-                        page = metadata.get("page")
-                        heading = f"Result {rank} · {source}"
-                        if page is not None:
-                            heading += f" · Page {page}"
-                        heading += f" · {result['unit_type'].title()}"
-                        with st.expander(heading, expanded=(rank == 1)):
-                            caption = metadata.get("caption")
-                            if caption:
-                                st.caption(caption)
-                            st.write(result["snippet"])
-                            st.caption(
-                                f"Matched terms: {', '.join(result['matched_terms'])} · "
-                                f"Lexical score: {result['score']:.1f}"
-                            )
-                else:
-                    st.info("No keyword matches found in the saved text or tables.")
 
     st.info(
         "FAISS indexes are saved in Neon PostgreSQL when indexing completes. Original PDF/DOCX files and extracted text, tables "
