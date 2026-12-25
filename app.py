@@ -182,14 +182,19 @@ if "authenticated_user" not in st.session_state:
     st.session_state["authenticated_user"] = None
 
 cookie_manager = stx.CookieManager(key="m2ai_auth_cookie_manager")
-browser_cookies = cookie_manager.get_all() or {}
-if not st.session_state["authenticated_user"] and REMEMBER_COOKIE in browser_cookies:
-    remembered_user = verify_remember_token(browser_cookies.get(REMEMBER_COOKIE, ""))
-    if remembered_user:
-        st.session_state["authenticated_user"] = remembered_user
-        st.rerun()
-    else:
-        cookie_manager.delete(REMEMBER_COOKIE)
+# Cookie reads require a browser-component round trip. Once a user is
+# authenticated in this Streamlit session, skip that round trip on every
+# workspace navigation rerun; the component is still available for login and
+# sign-out cookie writes.
+if not st.session_state["authenticated_user"]:
+    browser_cookies = cookie_manager.get_all() or {}
+    if REMEMBER_COOKIE in browser_cookies:
+        remembered_user = verify_remember_token(browser_cookies.get(REMEMBER_COOKIE, ""))
+        if remembered_user:
+            st.session_state["authenticated_user"] = remembered_user
+            st.rerun()
+        else:
+            cookie_manager.delete(REMEMBER_COOKIE)
 
 if not st.session_state["authenticated_user"]:
     st.markdown(
