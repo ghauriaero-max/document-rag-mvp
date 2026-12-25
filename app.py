@@ -35,13 +35,6 @@ st.markdown(
     <style>
 
       /* Premium, restrained colour system and editorial typography */
-      @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap');
-      :root {
-        --navy:#142b45; --navy-2:#1c3e5c; --ink:#1b2f45; --muted:#687d91;
-        --teal:#168b8b; --teal-bright:#22a6a0; --line:#dfe7ee;
-        --canvas:#f3f6f9; --white:#ffffff;
-        --accent-blue:#527da5; --accent-amber:#c48a3a; --accent-violet:#7a70a8;
-      }
       html, body, [class*="css"] { font-family:'DM Sans',sans-serif; }
       h1,h2,h3,h4,[data-testid="stMetricValue"] { font-family:'Manrope','DM Sans',sans-serif !important; }
       h1 { letter-spacing:-.045em !important; }
