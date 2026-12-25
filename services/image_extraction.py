@@ -75,6 +75,30 @@ def extract_standalone_image(
     )
 
 
+def _nearby_page_text(page: Any, bounds: fitz.Rect, margin: float = 72) -> str:
+    """Capture nearby printed labels/captions to make original figures searchable."""
+    expanded = fitz.Rect(
+        max(page.rect.x0, bounds.x0 - margin),
+        max(page.rect.y0, bounds.y0 - margin),
+        min(page.rect.x1, bounds.x1 + margin),
+        min(page.rect.y1, bounds.y1 + margin),
+    )
+    blocks = []
+    try:
+        for block in page.get_text("blocks"):
+            if len(block) < 5 or not isinstance(block[4], str):
+                continue
+            block_rect = fitz.Rect(block[:4])
+            if block_rect.intersects(expanded):
+                text = " ".join(block[4].split())
+                if text:
+                    blocks.append((round(block_rect.y0, 1), round(block_rect.x0, 1), text))
+    except Exception:
+        return ""
+    blocks.sort(key=lambda item: (item[0], item[1]))
+    return " ".join(item[2] for item in blocks)
+
+
 def extract_pdf_images(content: bytes, filename: str) -> list[ExtractedImage]:
     """Extract unique embedded raster images and record every page using each image.
 
@@ -104,6 +128,9 @@ def extract_pdf_images(content: bytes, filename: str) -> list[ExtractedImage]:
 
                 fingerprint = sha256(image_bytes).hexdigest()
                 width, height = _image_dimensions(image_bytes)
+                image_rects = page.get_image_rects(xref)
+                image_bounds = image_rects[0] if image_rects else page.rect
+                caption = _nearby_page_text(page, image_bounds)
                 existing = images_by_hash.get(fingerprint)
 
                 if existing is None:
@@ -115,6 +142,8 @@ def extract_pdf_images(content: bytes, filename: str) -> list[ExtractedImage]:
                             "pages": [page_number],
                             "image_indices": [image_index],
                             "xref": xref,
+                            "bbox": [round(value, 2) for value in image_bounds],
+                            "caption": caption,
                             "width": width,
                             "height": height,
                             "extractor": "pymupdf",
@@ -305,6 +334,7 @@ def extract_pdf_vector_diagrams(
                             "diagram_index": diagram_index,
                             "drawing_count": drawing_count,
                             "bbox": [round(value, 2) for value in clip],
+                            "caption": _nearby_page_text(page, clip),
                             "width": pixmap.width,
                             "height": pixmap.height,
                             "extractor": "pymupdf_vector_region",
