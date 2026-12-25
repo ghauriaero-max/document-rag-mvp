@@ -57,6 +57,12 @@ def _render_sources(sources: list[dict]) -> None:
     with st.expander(f"Sources & evidence · {len(sources)}", expanded=False):
         for source in sources:
             st.markdown(f"**[{source['id']}] {source['citation']}**")
+            if source.get("image_content"):
+                st.image(
+                    source["image_content"],
+                    caption="Original retrieved image · " + source["citation"],
+                    use_container_width=True,
+                )
             metadata = source.get("metadata", {})
             st.caption(
                 f"Retrieval: {source.get('method', '—')} · "
@@ -133,7 +139,9 @@ def render_chat() -> None:
         return
 
     registry = get_registry(st.session_state)
-    asset_count = len(registry["text"]) + len(registry["tables"])
+    asset_count = (
+        len(registry["text"]) + len(registry["tables"]) + len(registry["images"])
+    )
     vector_store = st.session_state.get("rag_vector_store")
     messages = st.session_state.setdefault("rag_chat_messages", [])
 
@@ -169,7 +177,7 @@ def render_chat() -> None:
             '<div class="m2ai-chat-orb">◈</div>'
             '<h2>What would you like to understand?</h2>'
             '<p>Ask a question about your uploaded manuals. M2AI searches technical '
-            'content and tables, then responds with traceable source references.</p>'
+            'content, tables, and described original images, then responds with traceable source references.</p>'
             '</div>',
             unsafe_allow_html=True,
         )
