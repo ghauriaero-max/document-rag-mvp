@@ -1,7 +1,7 @@
 """Conversational retrieval-augmented generation for technical manuals."""
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Callable
 
 from langchain_core.messages import AIMessage, HumanMessage
 from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
@@ -86,6 +86,7 @@ def answer_with_rag(
     vector_store: Any | None = None,
     *,
     llm: Any | None = None,
+    on_token: Callable[[str], None] | None = None,
 ) -> dict[str, Any]:
     """Answer one chat turn using retrieved manual evidence and conversation history."""
     query = question.strip()
@@ -98,6 +99,7 @@ def answer_with_rag(
             model=settings.chat_model or "gpt-4o-mini",
             api_key=settings.openai_api_key,
             temperature=0,
+            streaming=on_token is not None,
         )
 
     chat_history = _history_messages(history)
@@ -154,11 +156,21 @@ def answer_with_rag(
         MessagesPlaceholder("chat_history"),
         ("human", "{question}"),
     ])
-    answer = (answer_prompt | llm | StrOutputParser()).invoke({
+    answer_chain = answer_prompt | llm | StrOutputParser()
+    answer_inputs = {
         "context": context,
         "chat_history": chat_history,
         "question": query,
-    }).strip()
+    }
+    if on_token is None:
+        answer = answer_chain.invoke(answer_inputs).strip()
+    else:
+        answer_parts: list[str] = []
+        for token in answer_chain.stream(answer_inputs):
+            if token:
+                answer_parts.append(token)
+                on_token(token)
+        answer = "".join(answer_parts).strip()
 
     return {
         "answer": answer,
