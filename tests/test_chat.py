@@ -116,7 +116,7 @@ def test_image_evidence_is_not_dropped_when_text_results_fill_the_limit():
     assert image_result["image_content"] == b"original-connector-diagram"
     assert image_result["metadata"]["unit_type"] == "image"
 
-def test_pinout_question_returns_only_the_best_image_candidate():
+def test_pinout_question_returns_at_most_two_relevant_image_candidates():
     registry = _registry()
     for asset_id, page, description in (
         ("aux-pinout-a", 4, "AUX connector pinout diagram with numbered pin assignments."),
@@ -137,8 +137,8 @@ def test_pinout_question_returns_only_the_best_image_candidate():
     results = retrieve_chat_evidence(registry, "Show me the AUX pinout", limit=5)
     image_results = [item for item in results if item["method"] == "image-BM25"]
 
-    assert len(image_results) == 1
-    assert image_results[0]["image_content"] in {
+    assert len(image_results) == 2
+    assert {item["image_content"] for item in image_results} == {
         b"original:aux-pinout-a",
         b"original:aux-pinout-b",
     }
