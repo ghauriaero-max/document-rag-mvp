@@ -97,18 +97,20 @@ def save_registry_items(collection: str, items: list[dict[str, Any]]) -> None:
             "image_format": item.get("image_format"),
         })
     factory = _sessions()
-    statement = pg_insert(StoredAsset).values(values)
-    statement = statement.on_conflict_do_update(
-        index_elements=[StoredAsset.asset_id, StoredAsset.collection],
-        set_={
-            "metadata_json": statement.excluded.metadata_json,
-            "text_content": statement.excluded.text_content,
-            "binary_content": statement.excluded.binary_content,
-            "image_format": statement.excluded.image_format,
-        },
-    )
     with factory() as session:
-        session.execute(statement)
+        # Keep each multi-row statement comfortably below PostgreSQL's bind limit.
+        for offset in range(0, len(values), 250):
+            statement = pg_insert(StoredAsset).values(values[offset:offset + 250])
+            statement = statement.on_conflict_do_update(
+                index_elements=[StoredAsset.asset_id, StoredAsset.collection],
+                set_={
+                    "metadata_json": statement.excluded.metadata_json,
+                    "text_content": statement.excluded.text_content,
+                    "binary_content": statement.excluded.binary_content,
+                    "image_format": statement.excluded.image_format,
+                },
+            )
+            session.execute(statement)
         session.commit()
 
 
