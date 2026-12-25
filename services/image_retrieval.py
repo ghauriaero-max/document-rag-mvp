@@ -172,15 +172,43 @@ _IMAGE_INTENT_ALIASES: dict[str, tuple[tuple[str, ...], ...]] = {
 
 
 def _query_requirements_met(core_terms: set[str], primary_text: str) -> bool:
-    """Require every meaningful query concept to occur in high-signal figure text."""
+    """Apply strict gates to pinouts/interfaces and a coverage threshold otherwise."""
     primary_tokens = set(_tokens(primary_text))
-    for term in core_terms:
-        if term in primary_tokens:
-            continue
-        aliases = _IMAGE_INTENT_ALIASES.get(term)
-        if not aliases or not any(set(alias).issubset(primary_tokens) for alias in aliases):
+    if not core_terms or not primary_tokens:
+        return False
+
+    def has_alias(term: str) -> bool:
+        aliases = _IMAGE_INTENT_ALIASES.get(term, ())
+        return term in primary_tokens or any(
+            set(alias).issubset(primary_tokens) for alias in aliases
+        )
+
+    # Pinout requests are high precision: the figure itself must identify the
+    # pin arrangement, and every requested model/port qualifier must be present.
+    pinout_request = bool(
+        core_terms.intersection({"pinout", "pinouts"})
+        or {"pin", "assignment"}.issubset(core_terms)
+        or {"terminal", "assignment"}.issubset(core_terms)
+    )
+    if pinout_request:
+        required_terms = core_terms - {
+            "pinout", "pinouts", "pin", "assignment", "terminal"
+        }
+        if not required_terms.issubset(primary_tokens):
             return False
-    return bool(core_terms)
+        return has_alias("pinout")
+
+    # Connector-interface wording is also a specific visual intent.
+    if {"connector", "interface"}.issubset(core_terms):
+        return "connector" in primary_tokens and has_alias("interface")
+
+    # For other image questions, require meaningful coverage from the figure's
+    # own caption/description. Numeric values and secondary qualifiers may be
+    # present in nearby text or a table, so requiring every query token would
+    # incorrectly suppress an otherwise clearly matching figure.
+    matched = core_terms.intersection(primary_tokens)
+    minimum_matches = min(2, len(core_terms))
+    return len(matched) >= minimum_matches
 
 
 def is_pinout_query(query: str) -> bool:
