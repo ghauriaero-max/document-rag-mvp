@@ -101,7 +101,7 @@ def test_pdf_vector_diagram_is_rendered_as_png_region():
     assert diagrams[0].metadata["pages"] == [1]
     assert diagrams[0].metadata["extractor"] == "pymupdf_vector_region"
     assert diagrams[0].metadata["drawing_count"] >= 5
-    assert diagrams[0].content.startswith(b"\\x89PNG")
+    assert diagrams[0].content.startswith(bytes.fromhex("89504e470d0a1a0a"))
 
 
 
