@@ -126,12 +126,12 @@ def _figure_caption_for_bounds(page: Any, bounds: fitz.Rect, max_gap: float = 15
             if not caption:
                 continue
 
-            if block_rect.y0 >= bounds.y1:
-                vertical_gap = block_rect.y0 - bounds.y1
-            elif bounds.y0 >= block_rect.y1:
-                vertical_gap = bounds.y0 - block_rect.y1
-            else:
-                vertical_gap = 0.0
+            # Figure captions in this manual are printed immediately below
+            # their drawings. Do not let the previous figure's caption (above
+            # the current region) become its label.
+            if block_rect.y0 < bounds.y1:
+                continue
+            vertical_gap = block_rect.y0 - bounds.y1
 
             overlap = max(
                 0.0,
