@@ -125,3 +125,41 @@ def test_image_search_ignores_conversational_filler_and_preserves_original_bytes
     assert plain and conversational
     assert plain[0]["asset_id"] == conversational[0]["asset_id"] == "connector"
     assert conversational[0]["content"] == images["connector"]["content"]
+
+
+
+def test_streamcaster_manual_aux_pinout_returns_two_model_specific_figures():
+    images = {
+        "sc4400-aux": _asset(
+            "StreamCaster V3.16.1.3 User Manual.pdf",
+            25,
+            caption="Figure 8 SC4400 AUX Pinout Diagram (Cable Side)",
+            nearby_text="Table 4 SC4400 USB/GPIO Connector Pinout.",
+        ),
+        "sc4200-aux": _asset(
+            "StreamCaster V3.16.1.3 User Manual.pdf",
+            28,
+            caption="Figure 11 SC4200 AUX Pinout Diagram (Cable Side)",
+            nearby_text="Table 8 SC4200 USB/GPIO Connector Pinout.",
+        ),
+        "sc3822-usb-gpio": _asset(
+            "StreamCaster V3.16.1.3 User Manual.pdf",
+            32,
+            caption="Figure 14 SC3822 USB/GPIO Pinout Diagram (Cable Side)",
+            nearby_text="AUX connector is discussed in this section.",
+        ),
+        "power-diagram": _asset(
+            "StreamCaster V3.16.1.3 User Manual.pdf",
+            25,
+            caption="Figure 7 SC4400 Power Serial Ethernet Pinout Diagram (Cable Side)",
+            nearby_text="Figure 8 SC4400 AUX Pinout Diagram.",
+        ),
+    }
+
+    retriever = LexicalImageRetriever()
+    generic = retriever.retrieve(images, "Show me the AUX pinout", limit=5)
+    model_specific = retriever.retrieve(images, "Show me the SC4400 AUX pinout", limit=5)
+
+    assert {item["asset_id"] for item in generic} == {"sc4400-aux", "sc4200-aux"}
+    assert [item["asset_id"] for item in model_specific] == ["sc4400-aux"]
+    assert all(item["content"] for item in generic)
