@@ -108,7 +108,8 @@ def _figure_caption_for_bounds(page: Any, bounds: fitz.Rect, max_gap: float = 15
     is promoted to caption/figure_caption so it can be used as high-signal
     retrieval metadata without allowing adjacent paragraphs or tables to match.
     """
-    candidates: list[tuple[float, str]] = []
+    below_candidates: list[tuple[float, str]] = []
+    above_candidates: list[tuple[float, str]] = []
     try:
         blocks = page.get_text("blocks")
     except Exception:
@@ -126,12 +127,16 @@ def _figure_caption_for_bounds(page: Any, bounds: fitz.Rect, max_gap: float = 15
             if not caption:
                 continue
 
-            # Figure captions in this manual are printed immediately below
-            # their drawings. Do not let the previous figure's caption (above
-            # the current region) become its label.
-            if block_rect.y0 < bounds.y1:
-                continue
-            vertical_gap = block_rect.y0 - bounds.y1
+            # Prefer a caption below the drawing. Some manual layouts place
+            # the caption at the top of the following page, so use a nearby
+            # caption above only when no below-caption is available.
+            is_below = block_rect.y0 >= bounds.y1
+            if is_below:
+                vertical_gap = block_rect.y0 - bounds.y1
+            elif block_rect.y1 <= bounds.y0:
+                vertical_gap = bounds.y0 - block_rect.y1
+            else:
+                vertical_gap = 0.0
 
             overlap = max(
                 0.0,
@@ -144,8 +149,9 @@ def _figure_caption_for_bounds(page: Any, bounds: fitz.Rect, max_gap: float = 15
                 continue
 
             score = vertical_gap + center_distance * 0.25 - min(overlap, 200) * 0.05
-            candidates.append((score, caption))
+            (below_candidates if is_below else above_candidates).append((score, caption))
 
+    candidates = below_candidates or above_candidates
     if not candidates:
         return ""
     candidates.sort(key=lambda item: item[0])
