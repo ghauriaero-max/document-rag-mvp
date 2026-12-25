@@ -45,10 +45,10 @@ def describe_image(
     *,
     llm: Any | None = None,
 ) -> str:
-    """Describe visible image content for text-based retrieval.
+    """Describe visible image content for technical natural-language retrieval.
 
-    The model is instructed to distinguish legible labels from uncertain details.
-    The returned text is intended for asset metadata, not as a replacement image.
+    The returned description is metadata only; the original image bytes remain
+    unchanged and are the asset displayed to the user.
     """
     if llm is None:
         if not settings.openai_api_key:
@@ -59,7 +59,7 @@ def describe_image(
             model=settings.chat_model or "gpt-4o-mini",
             api_key=settings.openai_api_key,
             temperature=0,
-            max_tokens=350,
+            max_tokens=450,
         )
 
     message = HumanMessage(
@@ -67,12 +67,23 @@ def describe_image(
             {
                 "type": "text",
                 "text": (
-                    "Describe this technical image for retrieval in an engineering-manual "
-                    "knowledge base. Identify the visible subject, components, relationships, "
-                    "diagram type, and clearly legible labels or text. Include useful technical "
-                    "search terms. Do not guess unreadable labels, specifications, pin numbers, "
-                    "or functions; explicitly say when a detail is unclear. Keep the description "
-                    "concise (about 80–140 words). Return only the description."
+                    "Create a concise, retrieval-oriented description of this technical "
+                    "manual image for an avionics/electronics knowledge base. Describe the "
+                    "main subject and diagram type first. Identify visible components, "
+                    "connectors, ports, plugs, sockets, receptacles, cable interfaces, "
+                    "mating faces, contact layouts, pin arrangements, and relationships "
+                    "where they are actually visible. Transcribe only clearly legible "
+                    "figure titles, labels, connector designators, and text. Include "
+                    "common alternate search terms where appropriate (for example: "
+                    "connector interface, connector face, pinout, pin assignment, "
+                    "contact arrangement, plug/receptacle). Distinguish front view from "
+                    "rear view only when visually clear. Never infer unreadable pin "
+                    "numbers, specifications, wiring, functions, or component identities. "
+                    "Explicitly mark uncertain or unreadable details. Do not claim that "
+                    "a connector pinout is shown unless the image actually depicts it. "
+                    "Return plain text with short fields: Subject; Visual details; "
+                    "Legible labels; Search terms. Keep the complete description under "
+                    "160 words."
                 ),
             },
             {

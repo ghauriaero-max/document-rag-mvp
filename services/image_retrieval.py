@@ -7,6 +7,7 @@ for the current lexical backend.
 """
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from typing import Any, Protocol, Sequence, runtime_checkable
 
@@ -51,6 +52,103 @@ class ImageRetriever(Protocol):
     ) -> list[dict[str, Any]]: ...
 
 
+# Conversational words should not dominate a technical image search. These
+# stopwords are image-query-only and do not change text/table retrieval.
+_IMAGE_QUERY_STOPWORDS = {
+    "a", "an", "and", "can", "could", "display", "find", "for", "from",
+    "give", "is", "me", "of", "please", "show", "the", "this", "to", "what",
+    "where", "which", "with",
+}
+
+# Conservative expansions for common engineering-manual figure terminology.
+# Expansion is applied only to image search, not to stored metadata or answers.
+_IMAGE_SYNONYMS: dict[str, tuple[str, ...]] = {
+    "connector": ("plug", "socket", "receptacle", "connector assembly"),
+    "interface": ("pinout", "pin configuration", "contact arrangement"),
+    "connector interface": (
+        "connector face", "mating face", "connector layout",
+        "pin configuration", "contact arrangement", "connector pinout",
+    ),
+    "pinout": ("pin assignment", "contact arrangement", "pin configuration"),
+    "wiring": ("interconnection", "cable connection", "electrical connection"),
+}
+
+
+def _image_query_terms(query: str) -> tuple[set[str], set[str]]:
+    """Return core query terms and a small set of domain-specific expansions."""
+    core_terms = _query_terms(query)
+    core_terms = {
+        term for term in core_terms
+        if term not in _IMAGE_QUERY_STOPWORDS and term.strip()
+    }
+    normalized = " ".join(_tokens(query))
+    expanded = set(core_terms)
+    for phrase, synonyms in _IMAGE_SYNONYMS.items():
+        phrase_tokens = " ".join(_tokens(phrase))
+        if phrase_tokens and re.search(
+            rf"(?<![a-z0-9]){re.escape(phrase_tokens)}(?![a-z0-9])",
+            normalized,
+        ):
+            for synonym in synonyms:
+                expanded.update(_tokens(synonym))
+    # A connector query often uses "interface" while a manual labels the
+    # drawing as a pinout or mating-face view.
+    if "connector" in core_terms and "interface" in core_terms:
+        expanded.update(_tokens("connector front view mating face connector pinout"))
+    return core_terms, expanded
+
+
+def _metadata_text(value: Any) -> str:
+    """Flatten searchable metadata values without exposing binary fields."""
+    if value is None:
+        return ""
+    if isinstance(value, (list, tuple, set)):
+        return " ".join(_metadata_text(item) for item in value)
+    if isinstance(value, dict):
+        return " ".join(_metadata_text(item) for item in value.values())
+    return str(value)
+
+
+_SEARCHABLE_IMAGE_FIELDS = (
+    "source", "caption", "description", "visual_summary", "figure_label",
+    "figure_title", "figure_caption", "title", "alt_text", "keywords",
+    "labels", "ocr_text", "nearby_text", "surrounding_text", "context_text",
+    "section", "heading", "document_title", "extractor", "source_type",
+)
+
+
+def _image_search_text(metadata: dict[str, Any]) -> str:
+    """Build searchable text from image descriptions and document context."""
+    parts = [
+        _metadata_text(metadata.get(key, ""))
+        for key in _SEARCHABLE_IMAGE_FIELDS
+        if metadata.get(key) is not None
+    ]
+    parts.extend(
+        _metadata_text(metadata.get(key, ""))
+        for key in ("diagram_index", "image_indices")
+        if metadata.get(key) is not None
+    )
+    parts.append(
+        "vector diagram candidate"
+        if metadata.get("extractor") == "pymupdf_vector_region"
+        else "original raster image"
+    )
+    return " ".join(part for part in parts if part).strip()
+
+
+def _primary_image_text(metadata: dict[str, Any]) -> str:
+    """Fields most likely to identify what a figure actually depicts."""
+    return " ".join(
+        _metadata_text(metadata.get(key, ""))
+        for key in (
+            "description", "visual_summary", "caption", "figure_label",
+            "figure_title", "figure_caption", "title", "keywords",
+        )
+        if metadata.get(key) is not None
+    )
+
+
 def _source_reference(metadata: dict[str, Any]) -> dict[str, Any]:
     source = metadata.get("source") or metadata.get("filename") or "Unknown source"
     if metadata.get("page") is not None:
@@ -84,17 +182,22 @@ def _image_result(
     matched_terms: Sequence[str] = (),
 ) -> dict[str, Any]:
     metadata = dict(item.get("metadata") or {})
+    snippet = " ".join(
+        _metadata_text(metadata.get(key, ""))
+        for key in (
+            "caption", "description", "visual_summary", "figure_label",
+            "figure_title", "figure_caption", "title", "keywords",
+            "nearby_text", "surrounding_text", "context_text",
+        )
+        if metadata.get(key) is not None
+    ).strip()
     return {
         "asset_id": asset_id,
         "modality": "image",
         "content": item.get("content", b""),
         "image_format": item.get("image_format", "png"),
         "metadata": metadata,
-        "snippet": " ".join(
-            str(metadata.get(key, ""))
-            for key in ("caption", "description", "figure_label", "title", "alt_text")
-            if metadata.get(key)
-        ),
+        "snippet": snippet[:1800],
         "matched_terms": sorted(set(matched_terms)),
         "score": round(float(score), 6),
         "source_reference": _source_reference(metadata),
@@ -108,7 +211,7 @@ def _image_result(
 
 
 class LexicalImageRetriever:
-    """API-free BM25 search over captions, labels, and source metadata."""
+    """BM25 search over descriptions, captions, labels, and nearby page context."""
 
     backend_name = "lexical_bm25"
 
@@ -120,51 +223,37 @@ class LexicalImageRetriever:
     ) -> list[dict[str, Any]]:
         if limit < 1:
             raise ValueError("limit must be at least 1.")
-        terms = _query_terms(query)
-        if not terms:
+        if not query.strip():
             return []
 
-        candidates: list[tuple[str, dict[str, Any]]] = []
+        core_terms, query_terms = _image_query_terms(query)
+        if not query_terms:
+            return []
+
+        candidates: list[tuple[str, dict[str, Any], dict[str, Any]]] = []
         corpus: list[list[str]] = []
         for asset_id, item in image_assets.items():
             metadata = dict(item.get("metadata") or {})
-            fields = [
-                str(metadata.get(key, ""))
-                for key in (
-                    "source", "caption", "description", "figure_label", "title",
-                    "alt_text", "extractor", "source_type",
-                )
-                if metadata.get(key)
-            ]
-            fields.extend(
-                str(metadata.get(key, ""))
-                for key in ("diagram_index", "image_indices")
-                if metadata.get(key) is not None
-            )
-            fields.append(
-                "vector diagram candidate"
-                if metadata.get("extractor") == "pymupdf_vector_region"
-                else "original raster image"
-            )
-            text = " ".join(fields).strip()
+            text = _image_search_text(metadata)
             if text:
-                candidates.append((asset_id, item))
+                candidates.append((asset_id, item, metadata))
                 corpus.append(_tokens(text))
 
-        scores = _bm25_scores(corpus, terms)
+        scores = _bm25_scores(corpus, query_terms)
         ranked: list[dict[str, Any]] = []
-        for (asset_id, item), tokens, score in zip(candidates, corpus, scores):
-            matched = terms.intersection(tokens)
-            if score > 0 and matched:
-                result = _image_result(
-                    asset_id, item, score, self.backend_name, sorted(matched)
-                )
-                result["snippet"] = " ".join(
-                    str((item.get("metadata") or {}).get(key, ""))
-                    for key in ("source", "caption", "description", "figure_label", "title")
-                    if (item.get("metadata") or {}).get(key)
-                )
-                ranked.append(result)
+        for (asset_id, item, metadata), tokens, score in zip(candidates, corpus, scores):
+            matched = query_terms.intersection(tokens)
+            if not matched or score <= 0:
+                continue
+
+            # Give a modest preference to matches in figure descriptions,
+            # captions and labels over incidental mentions in page context.
+            primary_matches = core_terms.intersection(_tokens(_primary_image_text(metadata)))
+            adjusted_score = score + (0.25 * len(primary_matches))
+            result = _image_result(
+                asset_id, item, adjusted_score, self.backend_name, sorted(matched)
+            )
+            ranked.append(result)
 
         ranked.sort(
             key=lambda result: (
