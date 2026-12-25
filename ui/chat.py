@@ -88,10 +88,10 @@ def _submit_question(question: str, registry: dict, vector_store) -> None:
 
     # Render the current turn in place; do not rerun after generation, so the
     # streamed answer remains at its natural reading position.
-    with st.chat_message("user"):
+    with st.chat_message("user", avatar="🧑‍🔧"):
         st.markdown(question)
 
-    with st.chat_message("assistant"):
+    with st.chat_message("assistant", avatar="assets/M2AI_logo.webp"):
         response_placeholder = st.empty()
         streamed_parts: list[str] = []
 
@@ -205,7 +205,10 @@ def render_chat() -> None:
                     st.rerun()
 
     for message in messages:
-        with st.chat_message(message["role"]):
+        with st.chat_message(
+            message["role"],
+            avatar="assets/M2AI_logo.webp" if message["role"] == "assistant" else "🧑‍🔧",
+        ):
             st.markdown(message["content"])
             if message["role"] == "assistant":
                 _render_sources(message.get("sources", []))
