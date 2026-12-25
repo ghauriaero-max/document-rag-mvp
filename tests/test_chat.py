@@ -142,3 +142,23 @@ def test_pinout_question_returns_at_most_two_relevant_image_candidates():
         b"original:aux-pinout-a",
         b"original:aux-pinout-b",
     }
+
+
+
+def test_chat_refuses_without_document_evidence_and_does_not_call_model():
+    from services.chat import answer_with_rag
+
+    class UnexpectedModelCall:
+        def invoke(self, *args, **kwargs):
+            raise AssertionError("The model must not be called without retrieved evidence.")
+
+    result = answer_with_rag(
+        "What is the weather forecast for tomorrow?",
+        history=[],
+        registry={"text": {}, "tables": {}, "images": {}},
+        llm=UnexpectedModelCall(),
+    )
+
+    assert "only answer questions supported by the documents" in result["answer"]
+    assert result["sources"] == []
+    assert result["retrieval_count"] == 0
