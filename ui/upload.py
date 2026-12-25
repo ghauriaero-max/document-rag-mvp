@@ -307,9 +307,10 @@ def render_upload_section() -> None:
                             metadata["description"] = description
                             metadata["description_model"] = settings.chat_model or "gpt-4o-mini"
                             metadata["description_status"] = "complete"
-                            item["metadata"] = metadata
                             if storage_configured():
-                                save_registry_item("images", item)
+                                updated_item = {**item, "metadata": metadata}
+                                save_registry_item("images", updated_item)
+                            item["metadata"] = metadata
                             image_asset = image_assets.get(asset_id)
                             if image_asset is not None:
                                 image_asset.metadata.update(metadata)
