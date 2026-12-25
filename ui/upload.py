@@ -14,10 +14,13 @@ from services.persistence import (
     save_registry_items,
     mark_document_processed,
     is_document_processed,
-    storage_health,
-    load_registry_items,
-    load_source_documents,
     save_source_document,
+)
+from services.session_cache import (
+    get_storage_health,
+    restore_workspace,
+    restore_faiss_index,
+    mark_workspace_cache_fresh,
 )
 from services.image_extraction import (
     extract_document_images,
@@ -177,39 +180,21 @@ def render_upload_section() -> None:
     )
 
     if storage_configured():
-        healthy, health_message = storage_health()
+        healthy, health_message = get_storage_health(st.session_state)
         if healthy:
             st.success("Persistent storage: connected")
-            if not st.session_state.get("rag_assets_restored"):
-                try:
-                    from services.image_extraction import ExtractedImage
-
-                    durable = load_registry_items()
-                    source_documents = load_source_documents()
-                    st.session_state["rag_source_documents"] = source_documents
-                    registry = get_registry(st.session_state)
-                    for collection in ("text", "tables", "images"):
-                        for asset_id, item in durable[collection].items():
-                            registry[collection].setdefault(asset_id, item)
-
-                    image_assets = st.session_state.setdefault("rag_image_assets", {})
-                    for asset_id, item in durable["images"].items():
-                        image_assets.setdefault(
-                            asset_id,
-                            ExtractedImage(
-                                content=item["content"],
-                                image_format=item["image_format"],
-                                metadata=item["metadata"],
-                            ),
-                        )
-                    st.session_state["rag_assets_restored"] = True
-                    restored_count = sum(len(items) for items in durable.values())
+            try:
+                restore_summary = restore_workspace(
+                    st.session_state,
+                    include_source_documents=True,
+                )
+                if restore_summary["assets_restored"] or restore_summary["source_documents_restored"]:
                     st.caption(
-                        f"Restored {restored_count} extracted asset(s) and "
-                        f"{len(source_documents)} original document(s) from PostgreSQL."
+                        f"Workspace cache ready · {restore_summary['asset_count']} extracted asset(s) · "
+                        f"{restore_summary['source_document_count']} original document(s)."
                     )
-                except Exception as exc:
-                    st.error(f"Could not restore saved assets: {exc}")
+            except Exception as exc:
+                st.error(f"Could not restore saved assets: {exc}")
         else:
             st.error(health_message)
     else:
@@ -218,16 +203,16 @@ def render_upload_section() -> None:
             "DATABASE_URL is added to Streamlit Secrets."
         )
 
-    if storage_configured() and settings.openai_api_key and "rag_vector_store" not in st.session_state:
-        try:
-            restored_index = load_faiss_index()
-            if restored_index is not None:
-                st.session_state["rag_vector_store"] = restored_index
-                st.session_state["rag_index_persisted"] = True
-                st.session_state["rag_indexed_chunk_count"] = len(restored_index.docstore._dict)
-                st.caption(f"Restored persistent FAISS index · {st.session_state['rag_indexed_chunk_count']} chunks.")
-        except Exception as exc:
-            st.warning(f"Saved FAISS index could not be restored: {exc}")
+    if storage_configured() and settings.openai_api_key:
+        if restore_faiss_index(st.session_state):
+            st.caption(
+                f"FAISS index available · {st.session_state.get('rag_indexed_chunk_count', 0)} chunks."
+            )
+        elif st.session_state.get("rag_faiss_restore_error"):
+            st.warning(
+                "Saved FAISS index could not be restored: "
+                + st.session_state["rag_faiss_restore_error"]
+            )
 
     # Three equal-width tiles. The third tile is rendered after extraction so
     # newly uploaded content is available when the index button is used.
@@ -273,6 +258,7 @@ def render_upload_section() -> None:
                     register_images(st.session_state, [asset])
                     if storage_configured():
                         save_registry_item("images", get_registry(st.session_state)["images"][fingerprint])
+                    mark_workspace_cache_fresh(st.session_state, assets=True)
                     st.success(f"Added image asset: {uploaded_image.name}")
                 else:
                     st.info(f"Already added; duplicate skipped: {uploaded_image.name}")
@@ -360,6 +346,7 @@ def render_upload_section() -> None:
                 if storage_configured():
                     try:
                         save_source_document(uploaded_file.name, file_bytes)
+                        mark_workspace_cache_fresh(st.session_state, source_documents=True)
                         st.caption("Original source document saved to PostgreSQL.")
                     except Exception as exc:
                         st.error(f"Could not persist original source document: {exc}")
@@ -394,6 +381,7 @@ def render_upload_section() -> None:
                                 "raster_images": len(images),
                             })
                         processed_in_session.add(document_id)
+                        mark_workspace_cache_fresh(st.session_state, assets=True, source_documents=True)
                         extraction_status.update(label="Text, tables, and raster images extracted", state="complete")
                     st.caption(f"Ingestion completed in {perf_counter() - extraction_started:.1f} seconds.")
                 except Exception as exc:
@@ -576,6 +564,7 @@ def render_upload_section() -> None:
                                     index_metadata = save_faiss_index(vector_store)
                             st.session_state["rag_vector_store"] = vector_store
                             st.session_state["rag_index_persisted"] = True
+                            mark_workspace_cache_fresh(st.session_state, index=True)
                             st.session_state["rag_indexed_document_count"] = len(st.session_state.get("rag_source_documents", {}))
                             st.session_state["rag_indexed_unit_count"] = len(all_units)
                             st.session_state["rag_indexed_chunk_count"] = len(vector_store.docstore._dict)
