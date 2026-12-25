@@ -1,14 +1,18 @@
 """Independent text, structured-table, and original-image retrieval.
 
-All pipelines are local and API-free. Text and table ranking use the same
-Okapi BM25 implementation as technical keyword search; image ranking uses
-BM25 over available figure metadata and never alters the stored image bytes.
+Text and table ranking use technical BM25. Image ranking is delegated to a
+pluggable backend: lexical BM25 today, with a semantic vector adapter available
+for a future multimodal encoder and vector index.
 """
 from __future__ import annotations
 
 from typing import Any
 
-from services.keyword_search import _bm25_scores, _query_terms, _tokens, search_keyword_assets
+from services.image_retrieval import (
+    ImageRetriever,
+    LexicalImageRetriever,
+)
+from services.keyword_search import search_keyword_assets
 
 
 def _source_reference(metadata: dict[str, Any]) -> dict[str, Any]:
@@ -18,16 +22,14 @@ def _source_reference(metadata: dict[str, Any]) -> dict[str, Any]:
         location: str | int | list[int] = metadata["page"]
         location_label = f"Page {metadata['page']}"
     elif metadata.get("pages"):
-        pages = sorted({int(page) for page in metadata["pages"]})
-        location = pages
-        location_label = "Pages " + ", ".join(str(page) for page in pages)
+        location = sorted({int(page) for page in metadata["pages"]})
+        location_label = "Pages " + ", ".join(str(page) for page in location)
     elif metadata.get("paragraph_index") is not None:
         location = metadata["paragraph_index"]
         location_label = f"Paragraph {location}"
     elif metadata.get("image_indices"):
-        indices = metadata["image_indices"]
-        location = indices
-        location_label = "Image index " + ", ".join(str(index) for index in indices)
+        location = metadata["image_indices"]
+        location_label = "Image index " + ", ".join(str(index) for index in location)
     elif metadata.get("diagram_index") is not None:
         location = metadata["diagram_index"]
         location_label = f"Diagram candidate {location}"
@@ -74,91 +76,25 @@ def retrieve_images(
     registry: dict[str, dict[str, dict[str, Any]]],
     query: str,
     limit: int = 5,
+    image_retriever: ImageRetriever | None = None,
 ) -> list[dict[str, Any]]:
-    """Retrieve original raster images and rendered vector figures by metadata."""
-    if limit < 1:
-        raise ValueError("limit must be at least 1.")
-    terms = _query_terms(query)
-    if not terms:
-        return []
-
-    candidates: list[dict[str, Any]] = []
-    corpus: list[list[str]] = []
-    for asset_id, item in registry.get("images", {}).items():
-        metadata = dict(item.get("metadata") or {})
-        searchable_fields = [
-            str(metadata.get(key, ""))
-            for key in (
-                "source", "caption", "description", "figure_label", "title",
-                "alt_text", "extractor", "source_type",
-            )
-            if metadata.get(key)
-        ]
-        searchable_fields.extend(
-            str(metadata.get(key, ""))
-            for key in ("diagram_index", "image_indices")
-            if metadata.get(key) is not None
-        )
-        searchable_fields.append(
-            "vector diagram candidate"
-            if metadata.get("extractor") == "pymupdf_vector_region"
-            else "original raster image"
-        )
-        passage = " ".join(searchable_fields).strip()
-        if not passage:
-            continue
-        candidates.append({
-            "asset_id": asset_id,
-            "content": item.get("content", b""),
-            "image_format": item.get("image_format", "png"),
-            "metadata": metadata,
-            "passage": passage,
-        })
-        corpus.append(_tokens(passage))
-
-    scores = _bm25_scores(corpus, terms)
-    results: list[dict[str, Any]] = []
-    for item, tokens, score in zip(candidates, corpus, scores):
-        matched = terms.intersection(tokens)
-        if score <= 0 or not matched:
-            continue
-        metadata = item["metadata"]
-        reference = _source_reference(metadata)
-        results.append({
-            "asset_id": item["asset_id"],
-            "modality": "image",
-            "content": item["content"],  # exact original/extracted image bytes
-            "image_format": item["image_format"],
-            "metadata": metadata,
-            "snippet": item["passage"],
-            "matched_terms": sorted(matched),
-            "score": round(score, 6),
-            "source_reference": reference,
-            "image_kind": (
-                "Vector diagram candidate"
-                if metadata.get("extractor") == "pymupdf_vector_region"
-                else "Original raster image"
-            ),
-        })
-    results.sort(
-        key=lambda result: (
-            -result["score"],
-            result["source_reference"]["source"].casefold(),
-            str(result["asset_id"]),
-        )
-    )
-    return results[:limit]
+    """Retrieve original images through the selected, replaceable backend."""
+    retriever = image_retriever or LexicalImageRetriever()
+    return retriever.retrieve(registry.get("images", {}), query, limit=limit)
 
 
 def retrieve_all(
     registry: dict[str, dict[str, dict[str, Any]]],
     query: str,
     limit_per_type: int = 5,
+    image_retriever: ImageRetriever | None = None,
 ) -> dict[str, Any]:
     """Run all three independent pipelines and return a unified ranked view.
 
     Scores are normalized within each modality before cross-modality sorting;
-    raw BM25 scores remain available in each result for auditability.
+    raw backend scores remain available in each result for auditability.
+    The image backend is dependency-injected, so semantic retrieval can be
+    enabled later without changing the UI or unified result contract.
     """
     if limit_per_type < 1:
         raise ValueError("limit_per_type must be at least 1.")
@@ -167,7 +103,9 @@ def retrieve_all(
 
     text_results = retrieve_text(registry, query, limit_per_type)
     table_results = retrieve_tables(registry, query, limit_per_type)
-    image_results = retrieve_images(registry, query, limit_per_type)
+    image_results = retrieve_images(
+        registry, query, limit_per_type, image_retriever=image_retriever
+    )
     groups = {
         "text": text_results,
         "tables": table_results,
