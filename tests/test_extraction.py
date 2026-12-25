@@ -110,7 +110,6 @@ def test_normal_data_table_is_not_rejected_as_graph():
         ["New York", "8,008"],
         ["Los Angeles", "3,695"],
     ])
-"
 
 
 def test_pdf_text_extraction_preserves_source_and_page():
