@@ -110,7 +110,6 @@ def test_normal_data_table_is_not_rejected_as_graph():
         ["New York", "8,008"],
         ["Los Angeles", "3,695"],
     ])
-"
 
 
 def test_pdf_text_extraction_preserves_source_and_page():
@@ -147,7 +146,8 @@ def test_pdf_table_extraction_preserves_rows_source_and_page():
 
     class FakePlumberPage:
         def extract_tables(self):
-            return [["Connector", "Pin"], ["Audio", "13"]]
+            # pdfplumber returns a list of tables, each containing rows.
+            return [[["Connector", "Pin"], ["Audio", "13"]]]
 
     units = _extract_pdf_page_tables(
         fitz_page=FakeFitZPage(),
