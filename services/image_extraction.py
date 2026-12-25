@@ -99,6 +99,65 @@ def _nearby_page_text(page: Any, bounds: fitz.Rect, margin: float = 72) -> str:
     return " ".join(item[2] for item in blocks)
 
 
+
+
+def _figure_caption_for_bounds(page: Any, bounds: fitz.Rect, max_gap: float = 150) -> str:
+    """Find the nearest printed Figure N caption associated with an image region.
+
+    Page prose is kept separately as nearby_text. Only the actual figure caption
+    is promoted to caption/figure_caption so it can be used as high-signal
+    retrieval metadata without allowing adjacent paragraphs or tables to match.
+    """
+    candidates: list[tuple[float, str]] = []
+    try:
+        blocks = page.get_text("blocks")
+    except Exception:
+        return ""
+
+    for block in blocks:
+        if len(block) < 5 or not isinstance(block[4], str):
+            continue
+        block_rect = fitz.Rect(block[:4])
+        for line in block[4].splitlines():
+            match = re.search(r"\\bFigure\\s+\\d+\\b[^\\r\\n]*", line, re.IGNORECASE)
+            if not match:
+                continue
+            caption = " ".join(match.group(0).split()).strip()
+            if not caption:
+                continue
+
+            if block_rect.y0 >= bounds.y1:
+                vertical_gap = block_rect.y0 - bounds.y1
+            elif bounds.y0 >= block_rect.y1:
+                vertical_gap = bounds.y0 - block_rect.y1
+            else:
+                vertical_gap = 0.0
+
+            overlap = max(
+                0.0,
+                min(bounds.x1, block_rect.x1) - max(bounds.x0, block_rect.x0),
+            )
+            center_distance = abs(
+                (bounds.x0 + bounds.x1) / 2 - (block_rect.x0 + block_rect.x1) / 2
+            )
+            if vertical_gap > max_gap or (overlap <= 0 and center_distance > 130):
+                continue
+
+            score = vertical_gap + center_distance * 0.25 - min(overlap, 200) * 0.05
+            candidates.append((score, caption))
+
+    if not candidates:
+        return ""
+    candidates.sort(key=lambda item: item[0])
+    return candidates[0][1]
+
+
+def _figure_label(caption: str) -> str:
+    """Return the stable Figure N label from a caption, when present."""
+    match = re.search(r"\\bFigure\\s+\\d+\\b", caption, re.IGNORECASE)
+    return match.group(0) if match else ""
+
+
 def extract_pdf_images(content: bytes, filename: str) -> list[ExtractedImage]:
     """Extract unique embedded raster images and record every page using each image.
 
@@ -130,7 +189,8 @@ def extract_pdf_images(content: bytes, filename: str) -> list[ExtractedImage]:
                 width, height = _image_dimensions(image_bytes)
                 image_rects = page.get_image_rects(xref)
                 image_bounds = image_rects[0] if image_rects else page.rect
-                caption = _nearby_page_text(page, image_bounds)
+                nearby_text = _nearby_page_text(page, image_bounds)
+                figure_caption = _figure_caption_for_bounds(page, image_bounds)
                 existing = images_by_hash.get(fingerprint)
 
                 if existing is None:
@@ -143,7 +203,10 @@ def extract_pdf_images(content: bytes, filename: str) -> list[ExtractedImage]:
                             "image_indices": [image_index],
                             "xref": xref,
                             "bbox": [round(value, 2) for value in image_bounds],
-                            "caption": caption,
+                            "caption": figure_caption,
+                            "figure_caption": figure_caption,
+                            "figure_label": _figure_label(figure_caption),
+                            "nearby_text": nearby_text,
                             "width": width,
                             "height": height,
                             "extractor": "pymupdf",
@@ -334,7 +397,10 @@ def extract_pdf_vector_diagrams(
                             "diagram_index": diagram_index,
                             "drawing_count": drawing_count,
                             "bbox": [round(value, 2) for value in clip],
-                            "caption": _nearby_page_text(page, clip),
+                            "caption": _figure_caption_for_bounds(page, clip),
+                            "figure_caption": _figure_caption_for_bounds(page, clip),
+                            "figure_label": _figure_label(_figure_caption_for_bounds(page, clip)),
+                            "nearby_text": _nearby_page_text(page, clip),
                             "width": pixmap.width,
                             "height": pixmap.height,
                             "extractor": "pymupdf_vector_region",
