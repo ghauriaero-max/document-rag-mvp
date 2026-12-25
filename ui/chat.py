@@ -86,33 +86,48 @@ def _submit_question(question: str, registry: dict, vector_store) -> None:
     st.session_state.setdefault("rag_chat_messages", []).append(
         {"role": "user", "content": question}
     )
-    with st.spinner("Searching your knowledge base and assembling cited evidence…"):
+
+    # Render the current turn in place; do not rerun after generation, so the
+    # streamed answer remains at its natural reading position.
+    with st.chat_message("user"):
+        st.markdown(question)
+
+    with st.chat_message("assistant"):
+        response_placeholder = st.empty()
+        streamed_parts: list[str] = []
+
+        def render_token(token: str) -> None:
+            streamed_parts.append(token)
+            response_placeholder.markdown("".join(streamed_parts) + " ▌")
+
         try:
-            result = answer_with_rag(
-                question,
-                history,
-                registry,
-                vector_store=vector_store,
-            )
+            with st.spinner("Searching your manuals…"):
+                result = answer_with_rag(
+                    question,
+                    history,
+                    registry,
+                    vector_store=vector_store,
+                    on_token=render_token,
+                )
+            final_answer = result["answer"]
+            response_placeholder.markdown(final_answer)
+            _render_sources(result["sources"])
             st.session_state["rag_chat_messages"].append(
                 {
                     "role": "assistant",
-                    "content": result["answer"],
+                    "content": final_answer,
                     "sources": result["sources"],
                 }
             )
         except Exception as exc:
-            st.session_state["rag_chat_messages"].append(
-                {
-                    "role": "assistant",
-                    "content": (
-                        "I couldn't complete this response. "
-                        f"{type(exc).__name__}: {exc}"
-                    ),
-                    "sources": [],
-                }
+            error_text = (
+                "I couldn't complete this response. "
+                f"{type(exc).__name__}: {exc}"
             )
-    st.rerun()
+            response_placeholder.error(error_text)
+            st.session_state["rag_chat_messages"].append(
+                {"role": "assistant", "content": error_text, "sources": []}
+            )
 
 
 def render_chat() -> None:
