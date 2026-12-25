@@ -33,7 +33,65 @@ st.set_page_config(
 st.markdown(
     """
     <style>
-      @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap');
+
+      /* Premium, restrained colour system and editorial typography */
+      html, body, [class*="css"] { font-family:'DM Sans',sans-serif; }
+      h1,h2,h3,h4,[data-testid="stMetricValue"] { font-family:'Manrope','DM Sans',sans-serif !important; }
+      h1 { letter-spacing:-.045em !important; }
+      h2,h3 { letter-spacing:-.025em !important; }
+      .stApp { background:linear-gradient(145deg,#f7f9fb 0%,#f0f4f7 100%); }
+      .block-container { max-width:1500px; }
+      [data-testid="stSidebar"] {
+        background:linear-gradient(165deg,#142a43 0%,#1b3b57 64%,#18515a 120%);
+        border-right:1px solid #294760;
+      }
+      [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p { color:#c4d2df !important; }
+      .eyebrow,.section-kicker { color:#147f83; }
+      .hero-panel {
+        background:linear-gradient(112deg,#142a43 0%,#1c4960 66%,#168b8b 130%);
+        box-shadow:0 18px 42px rgba(19,43,66,.13);
+      }
+      .surface {
+        border-color:#dfe7ee;
+        background:linear-gradient(145deg,#fff 0%,#fbfdfe 100%);
+        box-shadow:0 8px 24px rgba(24,48,70,.045);
+      }
+      .surface:hover { border-color:#c5d9df; box-shadow:0 13px 30px rgba(24,48,70,.075); }
+      div[data-testid="stMetric"] {
+        border:1px solid #dfe7ee;
+        background:linear-gradient(145deg,#fff,#f9fbfc);
+        box-shadow:0 8px 22px rgba(24,48,70,.045);
+      }
+      div[data-testid="stMetricLabel"] { color:#6c8193; }
+      div[data-testid="stMetricValue"] { color:#183a55; }
+      div[role="radiogroup"] {
+        background:linear-gradient(180deg,#fff,#f3f7f9);
+        border-color:#d9e4eb;
+        box-shadow:0 8px 24px rgba(19,42,63,.055);
+      }
+      div[role="radiogroup"] > label:has(input:checked) {
+        background:linear-gradient(115deg,#18334e 0%,#24536a 72%,#168b8b 130%);
+      }
+      button[data-baseweb="tab"][aria-selected="true"] {
+        background:linear-gradient(115deg,#18334e 0%,#24536a 72%,#168b8b 130%);
+      }
+      .stButton > button[kind="primary"] {
+        background:linear-gradient(110deg,#147c87,#20a39a);
+        box-shadow:0 7px 17px rgba(20,135,139,.18);
+      }
+      .stButton > button[kind="primary"]:hover { background:linear-gradient(110deg,#116c78,#178b86); }
+      [data-testid="stFileUploader"] {
+        background:linear-gradient(145deg,#fff,#f4f8fa);
+        border-color:#a9c1cc;
+      }
+      [data-testid="stExpander"] { border-color:#dfe7ee; }
+      /* Accessible focus and calm, consistent controls */
+      button:focus-visible,input:focus-visible,textarea:focus-visible {
+        outline:3px solid rgba(34,166,160,.28) !important;
+        outline-offset:2px !important;
+      }
+      ::selection { background:#ccebe7; color:#17364d; }
+
       :root {
         --navy:#101f33; --navy-2:#172b43; --ink:#17263b; --muted:#718096;
         --teal:#0b8790; --teal-bright:#16a6a0; --line:#e6ebf1;
