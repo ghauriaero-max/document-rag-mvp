@@ -192,16 +192,42 @@ def answer_with_rag(
             f"Content:\n{item['content']}"
         )
 
-    context = "\n\n---\n\n".join(context_parts) if context_parts else "No relevant passages were retrieved."
+    # Fail closed when retrieval returns nothing. This avoids asking the model to
+    # answer from its pretrained knowledge when the document corpus has no evidence.
+    if not evidence:
+        return {
+            "answer": (
+                "I can only answer questions supported by the documents in this workspace. "
+                "I could not find relevant information in the uploaded documents, so I cannot "
+                "answer this question from the available sources."
+            ),
+            "sources": [],
+            "retrieval_query": standalone_query,
+            "retrieval_count": 0,
+            "model": settings.chat_model or "gpt-4o-mini",
+        }
+
+    context = "\n\n---\n\n".join(context_parts)
     answer_prompt = ChatPromptTemplate.from_messages([
         ("system",
-         "You are M2AI, an assistant for technical manuals and engineering documents. "
-         "Answer the user's question using the retrieved evidence below. "
-         "Do not invent specifications, procedures, connector pinouts, limits, or safety steps. "
-         "If the evidence is insufficient, say exactly what could not be found and ask for the relevant manual/page. "
-         "Cite factual statements with source labels such as [S1] or [S2]. "
-         "If sources disagree, explain the conflict instead of silently choosing one. "
-         "Distinguish direct evidence from your explanation.\n\n"
+         "You are M2AI, a document-grounded assistant for the technical manuals and files "
+         "in this workspace. The retrieved evidence below is the ONLY factual knowledge "
+         "source you may use. Do not answer from pretrained/general knowledge, assumptions, "
+         "internet knowledge, or facts remembered from earlier conversations. Conversation "
+         "history may only resolve references such as 'it' or 'that connector'; it is never "
+         "evidence and must not supply facts.\n"
+         "First determine whether the retrieved evidence directly supports the user's "
+         "actual question. Keyword overlap alone is not sufficient. If the evidence is "
+         "unrelated, only loosely related, or does not contain the requested fact, refuse "
+         "politely and state that the information was not found in the uploaded documents. "
+         "Do not fill gaps with likely or standard engineering practice.\n"
+         "Answer only with claims supported by the retrieved evidence. Every factual "
+         "statement must carry its source label, such as [S1]. Do not cite a source that "
+         "does not support the statement. If sources disagree, describe the conflict and "
+         "cite both. Never invent specifications, procedures, connector pinouts, limits, "
+         "safety steps, page numbers, or document details. Distinguish explicit document "
+         "statements from cautious explanations, and omit explanations that require "
+         "outside knowledge.\n\n"
          "RETRIEVED EVIDENCE:\n{context}"),
         MessagesPlaceholder("chat_history"),
         ("human", "{question}"),
