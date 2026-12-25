@@ -189,7 +189,16 @@ def _group_vector_drawing_bounds(
     """Group nearby PDF drawing objects into candidate illustration regions."""
     candidates: list[tuple[fitz.Rect, int]] = []
     for drawing in drawings:
-        rect = fitz.Rect(drawing.get("rect", (0, 0, 0, 0)))
+        try:
+            raw_coordinates = tuple(float(value) for value in drawing.get("rect", (0, 0, 0, 0)))
+            if len(raw_coordinates) != 4 or not all(math.isfinite(value) for value in raw_coordinates):
+                continue
+            rect = fitz.Rect(raw_coordinates)
+            # PyMuPDF may return reversed endpoints for vertical or horizontal
+            # line bounds. Normalize before applying width/height filters.
+            rect.normalize()
+        except (TypeError, ValueError, OverflowError):
+            continue
         coordinates = (rect.x0, rect.y0, rect.x1, rect.y1)
         if (
             not all(math.isfinite(value) for value in coordinates)
