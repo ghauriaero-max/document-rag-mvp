@@ -665,7 +665,7 @@ if active_menu == "ℹ️  About":
     with p1:
         st.markdown('<div class="surface"><div class="feature-icon">▤</div><div class="surface-title">Document intelligence</div><div class="surface-copy">PDF/DOCX extraction with table preservation and image/diagram candidate review.</div></div>', unsafe_allow_html=True)
     with p2:
-        st.markdown('<div class="surface"><div class="feature-icon">⌘</div><div class="surface-title">Semantic search foundation</div><div class="surface-copy">LangChain chunking, OpenAI embeddings and FAISS indexing are implemented. Persistent indexing and RAG chat are upcoming.</div></div>', unsafe_allow_html=True)
+        st.markdown('<div class="surface"><div class="feature-icon">⌘</div><div class="surface-title">Semantic search foundation</div><div class="surface-copy">LangChain chunking, OpenAI embeddings and FAISS indexing are implemented. Persistent indexing and source-grounded conversational RAG chat are available.</div></div>', unsafe_allow_html=True)
 
 elif active_menu == "📁  Document workspace":
     render_upload_section()
